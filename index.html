@@ -1024,10 +1024,13 @@
     cinemaVideo.addEventListener("timeupdate", () => {
       const t = cinemaVideo.currentTime;
       if (!chapterHud) return;
-      if (t < 9.6) chapterHud.textContent = "CH 01 // COMMERCIAL AD CONCEPTS (MJ v9)";
-      else if (t < 24.5) chapterHud.textContent = "CH 02 // REJECT RADIO & CYBERPUNK SYSTEMS";
-      else if (t < 41.5) chapterHud.textContent = "CH 03 // 3D MODELS & SURREAL EDITORIAL";
-      else chapterHud.textContent = "CH 04 // HYBRID DIRECTOR'S CUT · 2027";
+      if (t < 7.5) chapterHud.textContent = "00 // 2027 SHOWREEL · 3D SYSTEMS";
+      else if (t < 14.5) chapterHud.textContent = "01 // COMMERCIAL AD CONCEPTS (3-PANEL)";
+      else if (t < 18.5) chapterHud.textContent = "02 // RAPID CUTS · 3D & CULTURE";
+      else if (t < 26.0) chapterHud.textContent = "03 // REJECT RADIO · 2×2 LIVE QUAD";
+      else if (t < 37.5) chapterHud.textContent = "04 // AGENTIC WORKFLOW & AUTOMATED QC";
+      else if (t < 54.5) chapterHud.textContent = "05 // EDITORIAL & LOCAL AI ARCHITECTURE";
+      else chapterHud.textContent = "06 // ONE UNIFIED STUDIO · READY TO SHIP";
     });
     function drawScope() {
       requestAnimationFrame(drawScope);
