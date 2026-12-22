@@ -3,1175 +3,595 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Phillip Jones | Creative Technologist Lead — Liquid Glass &amp; 3D Systems</title>
-  <meta name="description" content="Phillip K. Jones — Creative Technologist Lead. Interactive Three.js liquid-metal systems, Veo 3.1 long-form film tooling, Headless Blender, WebGPU, multi-agent studios, and private local AI cluster." />
+  <title>Phillip Jones | Creative Technologist Lead</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
     :root {
-      --bg: #040406;
-      --glass-bg: rgba(16, 17, 22, 0.46);
-      --glass-strong: rgba(14, 15, 20, 0.68);
-      --cream: #f5f1ea;
-      --muted: rgba(245, 241, 234, 0.70);
-      --muted-2: rgba(245, 241, 234, 0.44);
-      --line: rgba(255, 255, 255, 0.14);
-      --chrome: rgba(255, 255, 255, 0.28);
+      --bg: #050505;
+      --card: rgba(14, 14, 16, 0.92);
+      --cream: #f4efe7;
+      --muted: rgba(244, 239, 231, 0.64);
+      --muted-2: rgba(244, 239, 231, 0.42);
+      --line: rgba(244, 239, 231, 0.14);
       --orange: #ff4a1c;
       --gold: #e7c26b;
-      --radius: 22px;
-      --max: 1220px;
+      --mx: 50%;
+      --my: 50%;
     }
-    html { scroll-behavior: smooth; }
+
     body {
+      min-height: 100vh;
       font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
       background:
-        radial-gradient(circle at 18% 12%, rgba(255, 74, 28, 0.12), transparent 42%),
-        radial-gradient(circle at 82% 24%, rgba(190, 210, 255, 0.08), transparent 44%),
+        radial-gradient(circle at 18% 18%, rgba(255, 74, 28, 0.18), transparent 42%),
+        radial-gradient(circle at 84% 82%, rgba(231, 194, 107, 0.14), transparent 44%),
         var(--bg);
       color: var(--cream);
-      line-height: 1.56;
-      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 18px;
       overflow-x: hidden;
     }
-    a { color: inherit; }
 
-    /* REAL THREE.JS WEBGL LIQUID METAL CANVAS */
-    #webgl {
-      position: fixed;
+    .stage {
+      width: 100%;
+      max-width: 920px;
+      perspective: 1400px;
+    }
+
+    .hint-top {
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted-2);
+      margin-bottom: 14px;
+    }
+
+    .card-3d {
+      position: relative;
+      width: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .card-3d.is-tilting {
+      transition: transform 0.08s ease-out;
+    }
+
+    .card-3d.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .face {
+      width: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background:
+        radial-gradient(circle at var(--mx) var(--my), rgba(255, 74, 28, 0.16), transparent 44%),
+        radial-gradient(circle at calc(100% - var(--mx)) calc(100% - var(--my)), rgba(231, 194, 107, 0.10), transparent 46%),
+        var(--card);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 30px 32px;
+      box-shadow:
+        0 30px 80px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .face-back {
+      position: absolute;
       inset: 0;
-      width: 100vw;
-      height: 100vh;
-      z-index: 0;
+      transform: rotateY(180deg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .card-3d.is-flipped .face-front {
       pointer-events: none;
     }
 
-    /* SCROLL PROGRESS CHROME BAR */
-    #scrollBar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      height: 2px;
-      width: 0%;
-      z-index: 120;
-      background: linear-gradient(90deg, #ffffff, var(--gold), var(--orange));
-      box-shadow: 0 0 14px rgba(255, 74, 28, 0.8);
+    .card-3d:not(.is-flipped) .face-back {
+      pointer-events: none;
     }
 
-    .page-wrap { position: relative; z-index: 2; }
-
-    /* LIQUID GLASS SURFACE */
-    .glass {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.025) 45%, rgba(255, 74, 28, 0.04) 100%), var(--glass-bg);
-      backdrop-filter: blur(26px) saturate(180%);
-      -webkit-backdrop-filter: blur(26px) saturate(180%);
-      border: 1px solid var(--line);
-      box-shadow:
-        0 24px 64px rgba(0, 0, 0, 0.58),
-        inset 0 1px 0 rgba(255, 255, 255, 0.22),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.04);
-      border-radius: var(--radius);
-    }
-
-    .glass-hover {
-      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s, box-shadow 0.35s;
-    }
-    .glass-hover:hover {
-      transform: translateY(-4px);
-      border-color: var(--chrome);
-      box-shadow:
-        0 30px 80px rgba(0, 0, 0, 0.72),
-        0 0 28px rgba(255, 74, 28, 0.14),
-        inset 0 1px 0 rgba(255, 255, 255, 0.36);
-    }
-
-    /* SCROLL REVEAL */
-    .reveal {
-      opacity: 0;
-      transform: translateY(36px) scale(0.98);
-      transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .reveal.in-view {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
-
-    /* NAV */
-    .nav {
-      position: sticky; top: 0; z-index: 80;
-      backdrop-filter: blur(24px) saturate(180%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
-      background: rgba(6, 7, 10, 0.62);
+    /* TOP BAR */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding-bottom: 20px;
       border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
     }
-    .nav-inner {
-      max-width: var(--max); margin: 0 auto; padding: 13px 24px;
-      display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    }
-    .brand {
-      text-decoration: none; font-family: "JetBrains Mono", monospace;
-      font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
-      display: inline-flex; align-items: center; gap: 8px;
-    }
-    .brand-dot {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: linear-gradient(135deg, #fff, var(--orange));
-      box-shadow: 0 0 14px var(--orange);
-    }
-    .telemetry {
-      font-family: "JetBrains Mono", monospace; font-size: 10px; letter-spacing: 0.12em;
-      color: var(--muted-2); display: flex; gap: 14px; align-items: center;
-    }
-    .telemetry strong { color: #fff; font-weight: 600; }
-    .nav-links { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-    .nav-links a { text-decoration: none; font-size: 12px; font-weight: 600; color: var(--muted); transition: color 0.16s; }
-    .nav-links a:hover { color: #fff; }
-    .nav-cta {
-      padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.28);
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 74, 28, 0.22));
-      color: #fff !important; font-family: "JetBrains Mono", monospace; font-size: 11px !important; text-transform: uppercase;
-    }
-    .nav-cta:hover { background: var(--orange); border-color: var(--orange); color: #080808 !important; }
 
-    .container { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
-    section { padding: 88px 0; }
-    .section-border { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+    .meta-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--orange);
+    }
 
-    .eyebrow {
-      font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 700;
-      letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold);
-      margin-bottom: 12px; display: inline-block;
+    .meta-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
     }
-    h1, h2, h3 { font-family: "Syne", "Inter", sans-serif; letter-spacing: -0.03em; line-height: 1.02; }
-    h1 {
-      font-size: clamp(44px, 6.8vw, 82px); font-weight: 800;
-      background: linear-gradient(180deg, #ffffff 0%, #e4e6ee 52%, #9da3b2 100%);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-    }
-    h2 { font-size: clamp(28px, 4.2vw, 48px); font-weight: 700; margin-bottom: 12px; }
-    .lead { font-size: clamp(15px, 1.45vw, 18px); color: var(--muted); max-width: 64ch; line-height: 1.64; }
 
-    .btn-primary {
-      display: inline-flex; align-items: center; gap: 8px; text-decoration: none; border: 1px solid rgba(255, 255, 255, 0.35); cursor: pointer;
-      background: linear-gradient(135deg, #ffffff 0%, #d8dce6 45%, #ff825c 100%);
-      color: #09090b; font-weight: 800; font-size: 12.5px; letter-spacing: 0.06em;
-      text-transform: uppercase; padding: 13px 22px; border-radius: 999px; font-family: inherit;
-      transition: transform 0.18s, box-shadow 0.2s;
+    .badge-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
     }
-    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(255, 74, 28, 0.34); }
-    .btn-ghost {
-      display: inline-flex; align-items: center; gap: 8px; text-decoration: none; cursor: pointer;
-      background: rgba(255, 255, 255, 0.06); backdrop-filter: blur(14px);
-      border: 1px solid var(--line); color: var(--cream);
-      font-weight: 600; font-size: 12.5px; padding: 12px 18px; border-radius: 999px; font-family: inherit;
-      transition: border-color 0.18s, background 0.18s;
+
+    .seal {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(231, 194, 107, 0.55);
+      background: radial-gradient(circle at 30% 30%, rgba(231, 194, 107, 0.22), rgba(231, 194, 107, 0.04));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      line-height: 1.15;
+      padding: 6px;
+      flex-shrink: 0;
     }
-    .btn-ghost:hover { border-color: var(--chrome); background: rgba(255, 255, 255, 0.13); }
+
+    .sig {
+      font-family: "Caveat", cursive;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--cream);
+      opacity: 0.9;
+      transform: rotate(-3deg);
+    }
 
     /* HERO */
-    .hero { padding: 62px 0 72px; }
-    .hero-top {
-      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 36px; align-items: end; margin-bottom: 34px;
+    .hero {
+      padding: 26px 0 24px;
     }
-    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
-    .hint-3d {
-      display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px;
-      padding: 6px 12px; border-radius: 999px; font-family: "JetBrains Mono", monospace; font-size: 10.5px;
-      background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.18); color: #e8ecf5;
+
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cream);
+      background: rgba(255, 74, 28, 0.14);
+      border: 1px solid rgba(255, 74, 28, 0.35);
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 16px;
     }
-    .cinema-stage {
-      position: relative; border-radius: 24px; overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.22); background: #000;
-      aspect-ratio: 16 / 9; box-shadow: 0 40px 100px rgba(0, 0, 0, 0.82);
-    }
-    .cinema-hud-top {
-      position: absolute; top: 14px; left: 16px; right: 16px; z-index: 6;
-      display: flex; justify-content: space-between; align-items: center;
-      pointer-events: none; font-family: "JetBrains Mono", monospace; font-size: 10px;
-      letter-spacing: 0.14em; text-transform: uppercase; color: rgba(245, 241, 234, 0.88);
-    }
-    .cinema-badge {
-      padding: 5px 10px; border-radius: 999px;
-      background: rgba(6, 7, 10, 0.68); backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 74, 28, 0.45);
-      display: inline-flex; align-items: center; gap: 7px;
-    }
-    .cinema-badge .rec {
-      width: 6px; height: 6px; border-radius: 50%; background: var(--orange);
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--orange);
       box-shadow: 0 0 10px var(--orange);
     }
-    #scopeCanvas {
-      width: 148px; height: 28px; border-radius: 999px;
-      background: rgba(6, 7, 10, 0.68); border: 1px solid rgba(255, 255, 255, 0.16);
-      backdrop-filter: blur(10px);
-    }
-    .cinema-stage iframe,
-    .cinema-stage video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: contain; background: #000; }
-    .stage-bar {
-      margin-top: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-    }
-    .reel-pills { display: flex; gap: 8px; flex-wrap: wrap; }
-    .reel-pill {
-      font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 600;
-      padding: 8px 14px; border-radius: 999px; cursor: pointer;
-      background: rgba(16, 17, 22, 0.62); backdrop-filter: blur(14px);
-      border: 1px solid var(--line); color: var(--muted);
-      transition: border-color 0.15s, color 0.15s, background 0.15s;
-    }
-    .reel-pill:hover { color: #fff; border-color: var(--chrome); }
-    .reel-pill.active {
-      background: linear-gradient(135deg, rgba(255,255,255,0.18), rgba(255,74,28,0.24));
-      border-color: var(--orange); color: #fff;
+
+    h1 {
+      font-size: clamp(38px, 6vw, 62px);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 0.96;
+      color: var(--cream);
+      margin-bottom: 16px;
     }
 
-    .metrics {
-      margin-top: 38px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px;
-    }
-    .metric { padding: 20px 22px; }
-    .metric-val {
-      font-family: "Syne", sans-serif; font-size: clamp(24px, 3vw, 36px); font-weight: 800;
-      background: linear-gradient(180deg, #fff, #c7cddb); -webkit-background-clip: text; background-clip: text; color: transparent;
-    }
-    .metric-lbl { font-size: 12px; color: var(--muted); margin-top: 6px; }
-
-    /* STUDIO EDITORIAL FEATURE */
-    .studio-feature {
-      display: grid; grid-template-columns: 1.2fr 0.8fr; overflow: hidden;
-    }
-    .studio-feature img { width: 100%; height: 100%; min-height: 360px; object-fit: cover; display: block; }
-    .studio-copy { padding: 38px 40px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
-
-    /* 3D FLIP TOOLKIT CARDS */
-    .flip-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 32px; }
-    .flip-card { perspective: 1200px; height: 204px; cursor: pointer; background: transparent; border: none; text-align: left; }
-    .flip-inner {
-      position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
-      transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .flip-card:hover .flip-inner, .flip-card.is-flipped .flip-inner { transform: rotateY(180deg); }
-    .flip-face {
-      position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-      border-radius: 18px; padding: 20px; border: 1px solid var(--line);
-      backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 18px 44px rgba(0, 0, 0, 0.45);
-      display: flex; flex-direction: column; justify-content: space-between;
-    }
-    .flip-front {
-      background: linear-gradient(140deg, rgba(255, 255, 255, 0.10) 0%, rgba(18, 20, 28, 0.56) 60%, rgba(255, 74, 28, 0.08) 100%);
-    }
-    .flip-back {
-      transform: rotateY(180deg);
-      border-color: rgba(255, 255, 255, 0.35);
-      background: linear-gradient(140deg, rgba(255, 74, 28, 0.22) 0%, rgba(16, 16, 22, 0.88) 55%, rgba(231, 194, 107, 0.14) 100%);
-    }
-    .flip-tag { font-family: "JetBrains Mono", monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
-    .flip-name { font-family: "Syne", sans-serif; font-size: 20px; font-weight: 700; color: #fff; }
-    .flip-hint { font-family: "JetBrains Mono", monospace; font-size: 10px; color: var(--muted-2); text-transform: uppercase; letter-spacing: 0.1em; }
-    .flip-proof { font-size: 13px; color: var(--cream); line-height: 1.48; }
-
-    /* MEDIA CARDS */
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-    .card { overflow: hidden; display: flex; flex-direction: column; }
-    .card-media { position: relative; background: #000; aspect-ratio: 16 / 10; overflow: hidden; border-bottom: 1px solid var(--line); }
-    .card-media video, .card-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .card-tag {
-      position: absolute; top: 12px; left: 12px; font-family: "JetBrains Mono", monospace;
-      font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
-      background: rgba(8, 9, 13, 0.72); backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.22); color: #fff; padding: 4px 10px; border-radius: 999px;
-    }
-    .card-body { padding: 20px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-    .card-title { font-family: "Syne", sans-serif; font-size: 19px; font-weight: 700; color: #fff; }
-    .card-desc { font-size: 13.5px; color: var(--muted); line-height: 1.5; }
-    .card-link {
-      margin-top: auto; padding-top: 10px; font-family: "JetBrains Mono", monospace;
-      font-size: 11px; font-weight: 700; color: var(--gold); text-decoration: none; text-transform: uppercase;
+    .bio {
+      max-width: 66ch;
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--muted);
     }
 
-    /* SPOTLIGHT & CLUSTER */
-    .spotlight, .cluster-grid { display: grid; grid-template-columns: 0.95fr 1.05fr; overflow: hidden; }
-    .spotlight-media { background: #000; min-height: 360px; position: relative; }
-    .spotlight-media video, .spotlight-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .spotlight-body { padding: 36px 40px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
-    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-    .pill {
-      font-family: "JetBrains Mono", monospace; font-size: 11px; color: #fff;
-      background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.18); padding: 5px 11px; border-radius: 999px;
+    .cta-row {
+      margin-top: 22px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
     }
 
-    /* 3D PERSPECTIVE CAROUSEL */
-    .carousel-stage {
-      position: relative; height: 430px; display: flex; align-items: center; justify-content: center;
-      perspective: 1450px; margin: 28px 0 22px; overflow: hidden;
-    }
-    .carousel-ring {
-      position: relative; width: 285px; height: 285px; transform-style: preserve-3d;
-      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .carousel-item {
-      position: absolute; inset: 0; border-radius: 18px; overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.28); background: #0b0b0e; cursor: pointer;
-      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.76);
-      transition: border-color 0.2s;
-    }
-    .carousel-item:hover { border-color: var(--orange); }
-    .carousel-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .carousel-controls { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
-
-    /* LIGHTBOX */
-    .lightbox {
-      position: fixed; inset: 0; z-index: 200; background: rgba(3, 3, 5, 0.94);
-      display: none; align-items: center; justify-content: center; padding: 28px; backdrop-filter: blur(18px);
-    }
-    .lightbox.open { display: flex; }
-    .lightbox img { max-width: 90vw; max-height: 84vh; border-radius: 16px; border: 1px solid var(--chrome); }
-    .lb-btn {
-      position: fixed; background: rgba(20, 22, 28, 0.88); border: 1px solid var(--chrome);
-      color: #fff; border-radius: 999px; padding: 10px 16px; cursor: pointer;
-      font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 700;
-    }
-    .lb-btn:hover { border-color: var(--orange); color: var(--orange); }
-    .lb-close { top: 20px; right: 24px; }
-    .lb-prev { left: 20px; top: 50%; transform: translateY(-50%); }
-    .lb-next { right: 20px; top: 50%; transform: translateY(-50%); }
-    .lb-count { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--muted); }
-
-    /* ABOUT & FOOTER */
-    .about-grid { display: grid; grid-template-columns: 0.74fr 1.26fr; gap: 44px; align-items: center; }
-    .portrait-wrap { padding: 10px; max-width: 400px; }
-    .portrait { width: 100%; border-radius: 14px; display: block; }
-    footer { border-top: 1px solid var(--line); padding: 40px 0 56px; color: var(--muted-2); font-size: 12.5px; }
-    .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; }
-    .footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
-    .footer-links a { text-decoration: none; color: var(--muted); }
-    .footer-links a:hover { color: var(--gold); }
-
-    /* BUILD TO BUILD INTERACTIVE PIPELINE */
-    .pipeline-flow {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 12px;
-      margin-top: 28px;
-    }
-    .pipe-node {
-      text-align: left;
+    .btn-primary {
+      appearance: none;
+      border: none;
+      background: var(--orange);
+      color: #090909;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 12px 20px;
+      border-radius: 999px;
       cursor: pointer;
-      padding: 18px 16px;
-      border-radius: 16px;
-      background: rgba(16, 17, 22, 0.54);
-      backdrop-filter: blur(20px);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 26px rgba(255, 74, 28, 0.35);
+    }
+
+    .btn-ghost {
+      appearance: none;
+      background: transparent;
       border: 1px solid var(--line);
       color: var(--cream);
-      transition: transform 0.2s, border-color 0.2s, background 0.2s;
-      position: relative;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: border-color 0.18s ease, background 0.18s ease;
     }
-    .pipe-node:hover { transform: translateY(-2px); border-color: var(--chrome); }
-    .pipe-node.active {
-      border-color: var(--orange);
-      background: linear-gradient(145deg, rgba(255, 74, 28, 0.2), rgba(16, 17, 22, 0.85));
-      box-shadow: 0 0 28px rgba(255, 74, 28, 0.18), inset 0 1px 0 rgba(255,255,255,0.28);
+
+    .btn-ghost:hover {
+      border-color: rgba(244, 239, 231, 0.45);
+      background: rgba(244, 239, 231, 0.06);
     }
-    .pipe-step {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      color: var(--gold);
-      display: block;
-      margin-bottom: 8px;
-    }
-    .pipe-title {
-      font-family: "Syne", sans-serif;
-      font-size: 16px;
-      font-weight: 700;
-      line-height: 1.15;
-      margin-bottom: 6px;
-    }
-    .pipe-sub {
-      font-size: 11.5px;
+
+    .note {
+      font-size: 12px;
       color: var(--muted-2);
     }
-    .pipe-detail {
-      margin-top: 16px;
-      padding: 24px 28px;
+
+    /* CONTACT FOOTER */
+    .contact-bar {
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .contact-items {
+      display: flex;
       gap: 24px;
       flex-wrap: wrap;
     }
-    .pipe-detail-kicker {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 11px;
+
+    .contact-label {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted-2);
+      margin-bottom: 2px;
+    }
+
+    .contact-val {
+      color: var(--cream);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .contact-val:hover {
+      color: var(--orange);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* BACK FACE */
+    .back-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .back-title {
+      font-size: clamp(22px, 3.6vw, 32px);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .dest-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    .dest-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px 18px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.025);
+      text-decoration: none;
+      color: var(--cream);
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .dest-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 74, 28, 0.55);
+      background: rgba(255, 74, 28, 0.07);
+    }
+
+    .dest-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 700;
       letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--orange);
       margin-bottom: 6px;
     }
-    @media (max-width: 980px) {
-      .hero-top, .spotlight, .cluster-grid, .studio-feature, .about-grid { grid-template-columns: 1fr; }
-      .pipeline-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .flip-grid, .grid-4, .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .telemetry { display: none; }
+
+    .dest-name {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 5px;
     }
-    @media (max-width: 620px) {
-      section { padding: 56px 0; }
-      .flip-grid, .grid-2, .grid-3, .grid-4, .metrics { grid-template-columns: 1fr; }
-      .carousel-ring { width: 210px; height: 210px; }
-      .carousel-stage { height: 320px; }
-      .spotlight-body, .studio-copy { padding: 26px 22px; }
+
+    .dest-desc {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .profile-links {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+
+    .social-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 700px) {
+      .face {
+        padding: 22px 20px;
+      }
+      .dest-grid {
+        grid-template-columns: 1fr;
+      }
+      .face-back {
+        position: relative;
+        margin-top: 18px;
+        transform: none;
+      }
+      .card-3d.is-flipped {
+        transform: none;
+      }
+      .card-3d:not(.is-flipped) .face-back {
+        display: none;
+        pointer-events: auto;
+      }
+      .card-3d.is-flipped .face-front {
+        display: none;
+        pointer-events: auto;
+      }
     }
   </style>
 </head>
 <body>
-  <div id="scrollBar" aria-hidden="true"></div>
-  <canvas id="webgl" aria-hidden="true"></canvas>
+  <div class="stage">
+    <div class="hint-top">Click the card to flip for projects, GitHub, LinkedIn &amp; Resume</div>
 
-  <div class="page-wrap">
-    <header class="nav">
-      <div class="nav-inner">
-        <a class="brand" href="#top"><span class="brand-dot"></span> Phillip Jones // 2027</a>
-        <div class="telemetry" aria-hidden="true">
-          <span>3D METAL <strong id="hudScroll">00%</strong></span>
-          <span>CLUSTER <strong>ONLINE</strong></span>
-          <span>FPS <strong id="hudFps">60</strong></span>
-        </div>
-        <nav class="nav-links">
-          <a href="#toolkit">3D Stack</a>
-          <a href="#work">Systems</a>
-          <a href="#cluster">Cluster</a>
-          <a href="#gallery">3D Gallery</a>
-          <a href="https://philjonesbizcard.netlify.app/" target="_blank" rel="noopener">Hub ↗</a>
-          <a class="nav-cta" href="https://philjonesbizcard.netlify.app/resume.html" target="_blank" rel="noopener">Resume ↗</a>
-        </nav>
-      </div>
-    </header>
-
-    <main id="top">
-      <!-- HERO -->
-      <section class="hero">
-        <div class="container">
-          <div class="hero-top">
-            <div>
-              <div class="hint-3d">● LIVE THREE.JS LIQUID METAL · MOVE CURSOR &amp; SCROLL</div>
-              <h1 class="decode-title" data-text="Generative Worlds, Built to Ship.">Generative Worlds, Built to Ship.</h1>
-            </div>
-            <div class="glass" style="padding: 24px 26px;">
-              <p class="lead">
-                Creative Technologist Lead — an artist who builds the machine that makes the art. Combining <strong>Veo 3.1</strong>, <strong>Gemini</strong>, <strong>Headless Blender</strong>, <strong>WebGPU / Three.js</strong>, and <strong>multi-agent creative studios</strong> with a private local AI cluster.
-              </p>
-              <div class="hero-actions">
-                <a class="btn-primary" href="https://www.rejectradio.com/" target="_blank" rel="noopener">Launch Reject Radio ↗</a>
-                <a class="btn-ghost" href="#toolkit">Flip the 3D Stack ↓</a>
-                <a class="btn-ghost" href="https://philjonessys.netlify.app/" target="_blank" rel="noopener">AI Safety ↗</a>
-              </div>
-            </div>
+    <div class="card-3d" id="card">
+      <!-- FRONT -->
+      <section class="face face-front" aria-label="Front of digital business card">
+        <div class="top-bar">
+          <div>
+            <div class="meta-kicker">Phillip K. Jones · Creative Technologist Lead</div>
+            <div class="meta-sub">AI Video Pipelines · Rapid Prototyping · Multimodal Systems · Open to London / SF / Remote</div>
           </div>
-
-          <div class="cinema-stage" id="cinemaStage">
-            <div class="cinema-hud-top" aria-hidden="true">
-              <div class="cinema-badge"><span class="rec"></span><span id="chapterHud">SHOWREEL 2027 // AUDIO-REACTIVE 3D</span></div>
-              <canvas id="scopeCanvas" width="148" height="28"></canvas>
-            </div>
-            <video
-              id="cinemaVideo"
-              src="./assets/showreel_2027.mp4"
-              poster="./assets/showreel_2027_poster.jpg"
-              controls
-              playsinline
-              preload="metadata">
-            </video>
-            <iframe
-              id="cinemaFrame"
-              style="display:none;"
-              src=""
-              title="Phillip Jones Showreel & Film Stage"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-              allowfullscreen>
-            </iframe>
-          </div>
-          <div class="stage-bar">
-            <div class="reel-pills" id="reelPills"></div>
-            <a class="btn-ghost" style="padding: 8px 14px; font-size: 11px;" href="https://www.rejectradio.com/" target="_blank" rel="noopener">Launch Reject Radio ↗</a>
-          </div>
-
-          <div class="metrics">
-            <div class="metric glass glass-hover">
-              <div class="metric-val">LOCAL</div>
-              <div class="metric-lbl">Private AI media-gen cluster + Headless Blender &amp; WebGPU pipelines</div>
-            </div>
-            <div class="metric glass glass-hover">
-              <div class="metric-val">BUILD</div>
-              <div class="metric-lbl">Proprietary software &amp; multi-agent creative tooling built from scratch</div>
-            </div>
-            <div class="metric glass glass-hover">
-              <div class="metric-val">60</div>
-              <div class="metric-lbl">Live tracks inside Reject Radio's Three.js audio-reactive 3D visualizer</div>
-            </div>
-            <div class="metric glass glass-hover">
-              <div class="metric-val">15+ yrs</div>
-              <div class="metric-lbl">Creative direction, live AV, teaching &amp; experimental media systems</div>
-            </div>
+          <div class="badge-row">
+            <div class="seal">Creative<br>Systems<br>Lead</div>
+            <div class="sig">Phillip Jones</div>
           </div>
         </div>
-      </section>
 
-      <!-- BUILD TO BUILD · 2027 LOCAL-FIRST ARCHITECTURE -->
-      <section id="architecture" class="section-border">
-        <div class="container reveal">
-          <span class="eyebrow">00 // Thesis · Build to Build · Local Is Key</span>
-          <h2 class="decode-title" data-text="Proprietary Software for Everything.">Proprietary Software for Everything.</h2>
-          <p class="lead">
-            The new alpha isn't prompting off-the-shelf SaaS—it's <strong>building to build</strong>. I architect local-first proprietary tools where an <strong>AI agent drives a 3D model</strong> on a private rig, feeding exact blocking, camera, and lighting into a <strong>flagship video model</strong> only for the final pass.
+        <div class="hero">
+          <div class="role-pill"><span class="dot"></span> Creative Technologist Lead</div>
+          <h1>PHILLIP<br>JONES</h1>
+          <p class="bio">
+            Creative Technologist Lead &amp; systems architect — an artist who builds the machine that makes the art.
+            Building local-first proprietary software, agent-driven 3D-to-video pipelines, real-time WebGL/WebAudio platforms, and frontier AI safety evaluations.
           </p>
-
-          <div class="pipeline-flow" id="pipelineFlow"></div>
-          <div class="pipe-detail glass" id="pipeDetail"></div>
-        </div>
-      </section>
-
-      <!-- FRESH 2027 STUDIO EDITORIAL -->
-      <section class="section-border">
-        <div class="container">
-          <div class="studio-feature glass reveal">
-            <img src="./assets/phil_studio_hero.jpg" alt="Phillip K. Jones in 2027 creative technology lab with liquid glass and chrome sculpture" />
-            <div class="studio-copy">
-              <span class="eyebrow" style="margin-bottom: 0;">2027 Practice // Creative Direction × Systems Engineering</span>
-              <h2 style="font-size: clamp(26px, 3.4vw, 38px); margin-bottom: 0;">Research-Speed Prototyping, Cinema-Grade Craft.</h2>
-              <p class="lead">
-                From exploring early creative AI tools to architecting local-first proprietary software and automated review pipelines, I build repeatable creative systems where code handles the heavy lifting and <strong>the taste call stays human</strong>.
-              </p>
-              <div class="pills">
-                <span class="pill">Generative Video</span>
-                <span class="pill">WebGPU / Three.js</span>
-                <span class="pill">Headless Blender</span>
-                <span class="pill">Local AI Cluster</span>
-              </div>
-            </div>
+          <div class="cta-row">
+            <button class="btn-primary" id="flipToBack" type="button">Flip for Projects &amp; Links ↗</button>
+            <a class="btn-ghost" href="./resume.html" target="_blank" rel="noopener">View Resume</a>
+            <span class="note">Email and phone stay active below.</span>
           </div>
         </div>
-      </section>
 
-      <!-- 3D FLIP TOOLKIT CARDS -->
-      <section id="toolkit" class="section-border">
-        <div class="container reveal">
-          <span class="eyebrow">01 // Interactive Liquid-Glass 3D Stack · Hover or Click Any Card</span>
-          <h2 class="decode-title" data-text="The 2027 Bleeding-Edge Toolkit">The 2027 Bleeding-Edge Toolkit</h2>
-          <p class="lead">Every liquid-glass card flips 180° in 3D to reveal real shipped proof.</p>
-          <div class="flip-grid" id="flipGrid"></div>
-        </div>
-      </section>
-
-      <!-- SELECTED WORK & INTERACTIVE SYSTEMS -->
-      <section id="work" class="section-border">
-        <div class="container reveal">
-          <span class="eyebrow">02 // Flagship Systems &amp; Commercial Direction</span>
-          <h2 class="decode-title" data-text="Interactive Builds &amp; Motion Concepts">Interactive Builds &amp; Motion Concepts</h2>
-          <p class="lead" style="margin-bottom: 28px;">Gemini-native web platforms, real-time computer-vision instruments, and rapid brand spots.</p>
-
-          <div class="grid-4" style="margin-bottom: 22px;">
-            <article class="card glass glass-hover">
-              <div class="card-media"><span class="card-tag">Live 3D Platform</span><video src="https://i.imgur.com/5SpE2GN.mp4" autoplay loop muted playsinline preload="metadata"></video></div>
-              <div class="card-body">
-                <div class="card-title">Reject Radio</div>
-                <p class="card-desc">Audio-reactive Three.js visualizer, 4 mission profiles, ~70 controls, 60-track planet picker, and 9-module hub.</p>
-                <a class="card-link" href="https://www.rejectradio.com/" target="_blank" rel="noopener">Launch Live ↗</a>
-              </div>
-            </article>
-            <article class="card glass glass-hover">
-              <div class="card-media"><span class="card-tag">Motion + Audio</span><video src="https://i.imgur.com/wIJSrEf.mp4" autoplay loop muted playsinline preload="metadata"></video></div>
-              <div class="card-body">
-                <div class="card-title">Interactive Motion Synth</div>
-                <p class="card-desc">Live camera motion tracking driving generative shaders and real-time audio synthesis.</p>
-                <a class="card-link" href="https://github.com/trappunk" target="_blank" rel="noopener">GitHub ↗</a>
-              </div>
-            </article>
-            <article class="card glass glass-hover">
-              <div class="card-media"><span class="card-tag">Episodic AI</span><video src="https://i.imgur.com/Lu7xsk2.mp4" autoplay loop muted playsinline preload="metadata"></video></div>
-              <div class="card-body">
-                <div class="card-title">Reject Worldwide Series</div>
-                <p class="card-desc">Character-consistent stylized anime worldbuilding across generative video pipelines.</p>
-              </div>
-            </article>
-            <article class="card glass glass-hover">
-              <div class="card-media"><span class="card-tag">Installation</span><video src="https://i.imgur.com/DjEsH69.mp4" autoplay loop muted playsinline preload="metadata"></video></div>
-              <div class="card-body">
-                <div class="card-title">Gamified Motion Tracking</div>
-                <p class="card-desc">Real-time skeletal tracking paired with reactive visuals for live experiential installations.</p>
-              </div>
-            </article>
-          </div>
-
-          <article class="spotlight glass reveal" style="margin-bottom: 20px;">
-            <div class="spotlight-media"><video src="https://i.imgur.com/Ldda9cu.mp4" autoplay loop muted playsinline preload="metadata"></video></div>
-            <div class="spotlight-body">
-              <span class="eyebrow" style="margin-bottom: 0;">Featured Spotlight // 9:16 Hybrid Spot</span>
-              <h3 style="font-size: clamp(26px, 3.5vw, 38px);">Relay Brand Concept</h3>
-              <p class="lead">Rapid-turnaround commercial concept blending traditional editorial rhythm, generative video synthesis, and kinetic motion graphics.</p>
-              <div class="pills">
-                <span class="pill">Veo 3.1</span><span class="pill">Code-Rendered Motion</span><span class="pill">9:16 Vertical</span><span class="pill">Art Direction</span>
-              </div>
-            </div>
-          </article>
-
-          <div class="grid-4">
-            <article class="card glass glass-hover">
-              <div class="card-media"><video src="https://i.imgur.com/49GtDZa.mp4" autoplay loop muted playsinline preload="metadata"></video></div>
-              <div class="card-body"><div class="card-title">Luxury Auto Spot</div><p class="card-desc">Dynamic lighting, speed, and metallic reflection study.</p></div>
-            </article>
-            <article class="card glass glass-hover">
-              <div class="card-media"><video src="https://i.imgur.com/1w7HTt3.mp4" autoplay loop muted playsinline preload="metadata"></video></div>
-              <div class="card-body"><div class="card-title">Tech Launch Ad</div><p class="card-desc">High-impact product launch motion graphics.</p></div>
-            </article>
-            <article class="card glass glass-hover">
-              <div class="card-media"><video src="https://i.imgur.com/dU1YiOU.mp4" autoplay loop muted playsinline preload="metadata"></video></div>
-              <div class="card-body"><div class="card-title">High Fashion Campaign</div><p class="card-desc">Surreal editorial direction for major label aesthetics.</p></div>
-            </article>
-            <article class="card glass glass-hover">
-              <div class="card-media"><video src="https://i.imgur.com/a0diGZo.mp4" autoplay loop muted playsinline preload="metadata"></video></div>
-              <div class="card-body"><div class="card-title">Ceramic Studio Promo</div><p class="card-desc">Tactile material textures with paced AI cinematography.</p></div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- LOCAL AI CLUSTER & LONG-FORM FILM R&D -->
-      <section id="cluster" class="section-border">
-        <div class="container reveal">
-          <div class="cluster-grid glass" style="margin-bottom: 24px;">
-            <div class="spotlight-media"><img src="./assets/cluster_hero.jpg" alt="Private local AI compute cluster" loading="lazy" /></div>
-            <div class="spotlight-body">
-              <span class="eyebrow" style="margin-bottom: 0;">03 // Sovereign Media Infrastructure</span>
-              <h2 style="font-size: clamp(26px, 3.4vw, 38px); margin-bottom: 0;">Private Local AI Compute Cluster</h2>
-              <p class="lead">
-                Fully built-out local AI cluster for media generation—running custom ComfyUI/Flux/video workflows, headless Blender 3D pre-vis renders, and private air-gapped R&amp;D with zero per-clip cloud bottlenecks.
-              </p>
-              <div class="pills">
-                <span class="pill">Private Multi-Node Gen</span><span class="pill">ComfyUI Pipelines</span><span class="pill">Air-Gapped R&amp;D</span><span class="pill">Batch Film Rendering</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="grid-3" style="margin-bottom: 20px;">
-            <div class="card glass glass-hover"><div class="card-media"><span class="card-tag">Temporal Coherence 01</span><video src="https://i.imgur.com/cu979bB.mp4" autoplay loop muted playsinline preload="metadata"></video></div></div>
-            <div class="card glass glass-hover"><div class="card-media"><span class="card-tag">Temporal Coherence 02</span><video src="https://i.imgur.com/qzXW2PK.mp4" autoplay loop muted playsinline preload="metadata"></video></div></div>
-            <div class="card glass glass-hover"><div class="card-media"><span class="card-tag">Temporal Coherence 03</span><video src="https://i.imgur.com/yDv0ftq.mp4" autoplay loop muted playsinline preload="metadata"></video></div></div>
-          </div>
-
-          <div class="grid-2">
-            <div class="card glass glass-hover">
-              <div class="card-media" style="aspect-ratio: 16/9;"><span class="card-tag">ALIGNMENT_OS · Prompt Architecture</span><img src="https://i.imgur.com/p7mwQYR.jpeg" alt="Long-form prompt architecture" loading="lazy" /></div>
-              <div class="card-body"><div class="card-title">Long-Form Film Ideation</div><p class="card-desc">Structured script-to-shot bibles, look-and-feel ledgers, and multi-agent continuity pipelines on Veo 3.1 &amp; frontier video models.</p></div>
-            </div>
-            <div class="card glass glass-hover">
-              <div class="card-media" style="aspect-ratio: 16/9;"><span class="card-tag">Spatial 3D · Prompt to Polygon</span><video src="https://i.imgur.com/GLEMom4.mp4" autoplay loop muted playsinline preload="metadata"></video></div>
-              <div class="card-body"><div class="card-title">Prompt to Polygon</div><p class="card-desc">Translating generative concepts into 3D spatial assets for interactive Three.js worlds.</p></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- INTERACTIVE 3D RING GALLERY -->
-      <section id="gallery" class="section-border">
-        <div class="container reveal">
-          <div style="text-align: center; max-width: 680px; margin: 0 auto;">
-            <span class="eyebrow">04 // Interactive 3D Exhibition · Spin or Click Any Frame</span>
-            <h2 class="decode-title" data-text="Generative Art 3D Gallery">Generative Art 3D Gallery</h2>
-            <p class="lead" style="margin: 0 auto;">Spin the 3D carousel ring or click any artwork to inspect full-screen in the lightbox.</p>
-          </div>
-
-          <div class="carousel-stage" id="carouselStage">
-            <div class="carousel-ring" id="carouselRing"></div>
-          </div>
-
-          <div class="carousel-controls">
-            <button class="btn-ghost" id="prevArt" type="button">← Spin Left</button>
-            <button class="btn-primary" id="inspectArt" type="button">Inspect Fullscreen ↗</button>
-            <button class="btn-ghost" id="nextArt" type="button">Spin Right →</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ABOUT WITH FRESH 2027 PORTRAIT -->
-      <section id="about" class="section-border">
-        <div class="container reveal">
-          <div class="about-grid">
-            <div class="portrait-wrap glass">
-              <img class="portrait" src="./assets/phil_portrait_2027.jpg" alt="Phillip K. Jones — 2027 Creative Technologist Lead Portrait" loading="lazy" />
+        <div class="contact-bar">
+          <div class="contact-items">
+            <div>
+              <span class="contact-label">Email</span>
+              <a class="contact-val" href="mailto:phillip.jones71@gmail.com">phillip.jones71@gmail.com</a>
             </div>
             <div>
-              <span class="eyebrow">05 // Identity &amp; Leadership</span>
-              <h2 class="decode-title" data-text="The Evolution of Creative Direction">The Evolution of Creative Direction</h2>
-              <p class="lead" style="margin-top: 14px;">
-                Creative Technologist Lead — an artist who builds the machine that makes the art. I design local-first proprietary software, agent-driven 3D-to-video pipelines, and high-velocity creative tooling across enterprise and independent productions.
-              </p>
-              <p class="lead" style="margin-top: 14px;">
-                Combined with frontier red teaming at <strong>Mercor</strong>, early <strong>Google Labs / Lyria</strong> dogfooding &amp; 1:1 demos, a private local AI cluster, and 15+ years directing live AV and teaching (FACT, Complex, Vice, PBS, The Fader), I build and ship what comes next.
-              </p>
-              <div class="hero-actions">
-                <a class="btn-primary" href="https://philjonesbizcard.netlify.app/resume.html" target="_blank" rel="noopener">View Resume ↗</a>
-                <a class="btn-ghost" href="https://philjonessys.netlify.app/" target="_blank" rel="noopener">AI Safety &amp; Red Team ↗</a>
-                <a class="btn-ghost" href="https://www.linkedin.com/in/phillip-jones-67141620/" target="_blank" rel="noopener">LinkedIn ↗</a>
-              </div>
+              <span class="contact-label">Phone</span>
+              <a class="contact-val" href="tel:19199394290">919-939-4290</a>
             </div>
+          </div>
+          <div class="actions">
+            <button class="btn-ghost" id="copyEmail" type="button">Copy Email</button>
+            <button class="btn-ghost" id="copyPhone" type="button">Copy Phone</button>
+            <button class="btn-ghost" id="flipToBackTwo" type="button">Links</button>
           </div>
         </div>
       </section>
-    </main>
 
-    <footer>
-      <div class="container footer-inner">
-        <div>© 2026 Phillip K. Jones · Creative Technologist Lead · Open to London / SF / Remote</div>
-        <div class="footer-links">
-          <a href="mailto:phillip.jones71@gmail.com">phillip.jones71@gmail.com</a>
-          <a href="tel:19199394290">919-939-4290</a>
-          <a href="https://philjonesbizcard.netlify.app/" target="_blank" rel="noopener">Flip-Card Hub</a>
-          <a href="https://www.rejectradio.com/" target="_blank" rel="noopener">Reject Radio</a>
-          <a href="https://github.com/trappunk" target="_blank" rel="noopener">GitHub</a>
+      <!-- BACK -->
+      <section class="face face-back" aria-label="Back of digital business card">
+        <div>
+          <div class="back-header">
+            <div>
+              <div class="meta-kicker">Select Destination</div>
+              <div class="back-title">Projects, Code &amp; Profiles</div>
+            </div>
+            <button class="btn-ghost" id="flipToFrontTop" type="button">← Flip Back</button>
+          </div>
+
+          <div class="dest-grid">
+            <a class="dest-card" href="https://www.rejectradio.com/" target="_blank" rel="noopener">
+              <div>
+                <div class="dest-top"><span>Live 3D &amp; Audio Platform</span><span>↗</span></div>
+                <div class="dest-name">Reject Radio</div>
+                <div class="dest-desc">Audio-reactive Three.js visualizer, 60-track planet picker, 4 mission profiles, and 9-module hub.</div>
+              </div>
+            </a>
+
+            <a class="dest-card" href="https://github.com/trappunk" target="_blank" rel="noopener">
+              <div>
+                <div class="dest-top"><span>Code &amp; Prototypes</span><span>↗</span></div>
+                <div class="dest-name">GitHub — trappunk</div>
+                <div class="dest-desc">Rapid R&amp;D prototypes, creative tech tooling, motion tracking, and experimental builds.</div>
+              </div>
+            </a>
+
+            <a class="dest-card" href="./safety/">
+              <div>
+                <div class="dest-top"><span>AI Safety &amp; Red Team</span><span>↗</span></div>
+                <div class="dest-name">Systems Audit / Red Team</div>
+                <div class="dest-desc">Frontier model evaluation, adversarial testing, and agentic systems risk architecture.</div>
+              </div>
+            </a>
+
+            <a class="dest-card" href="./work/">
+              <div>
+                <div class="dest-top"><span>3D Systems &amp; 2027 Reel</span><span>↗</span></div>
+                <div class="dest-name">Generative Art Portfolio</div>
+                <div class="dest-desc">Audio-reactive Three.js liquid-metal showcase, 2027 Director's Reel, and Build-to-Build stack.</div>
+              </div>
+            </a>
+          </div>
         </div>
-      </div>
-    </footer>
+
+        <div class="profile-links">
+          <div class="social-pills">
+            <a class="btn-ghost" href="https://www.linkedin.com/in/phillip-jones-67141620/" target="_blank" rel="noopener">LinkedIn ↗</a>
+            <a class="btn-ghost" href="https://github.com/trappunk" target="_blank" rel="noopener">GitHub ↗</a>
+            <a class="btn-ghost" href="./resume.html" target="_blank" rel="noopener">Resume ↗</a>
+          </div>
+          <button class="btn-ghost" id="flipToFront" type="button">← Flip Back</button>
+        </div>
+      </section>
+    </div>
   </div>
 
-  <!-- LIGHTBOX -->
-  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Artwork preview">
-    <button class="lb-btn lb-close" id="lbClose" type="button">Close ✕</button>
-    <button class="lb-btn lb-prev" id="lbPrev" type="button">←</button>
-    <img id="lbImg" src="" alt="Expanded generative artwork" />
-    <button class="lb-btn lb-next" id="lbNext" type="button">→</button>
-    <div class="lb-count" id="lbCount"></div>
-  </div>
-
-  <!-- REAL THREE.JS LIQUID METAL + LIQUID GLASS 3D ENGINE -->
-  <script type="module">
-    import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
-
-    const canvas = document.getElementById("webgl");
-    const hudScroll = document.getElementById("hudScroll");
-    const hudFps = document.getElementById("hudFps");
-    const scrollBar = document.getElementById("scrollBar");
-
-    try {
-      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.25;
-
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
-      camera.position.set(0, 0, 7.6);
-
-      // Procedural high-contrast studio reflection environment (for true liquid chrome!)
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      const envScene = new THREE.Scene();
-      envScene.background = new THREE.Color(0x06070a);
-      const stripGeo = new THREE.PlaneGeometry(14, 3);
-      const stripWhite = new THREE.Mesh(stripGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
-      stripWhite.position.set(0, 6, 4); stripWhite.rotation.x = Math.PI / 3; envScene.add(stripWhite);
-      const stripOrange = new THREE.Mesh(stripGeo, new THREE.MeshBasicMaterial({ color: 0xff5a2c, side: THREE.DoubleSide }));
-      stripOrange.position.set(-7, -2, 3); stripOrange.rotation.y = Math.PI / 2.5; envScene.add(stripOrange);
-      const stripCool = new THREE.Mesh(stripGeo, new THREE.MeshBasicMaterial({ color: 0x99b8ff, side: THREE.DoubleSide }));
-      stripCool.position.set(7, 2, -2); stripCool.rotation.y = -Math.PI / 2.4; envScene.add(stripCool);
-      scene.environment = pmrem.fromScene(envScene, 0.04).texture;
-
-      // Primary Liquid-Metal Morphing Sculpture (indexed SphereGeometry for silky-smooth mercury normals!)
-      const geo = new THREE.SphereGeometry(2.05, 72, 72);
-      const basePos = geo.attributes.position.array.slice();
-      const metalMat = new THREE.MeshPhysicalMaterial({
-        color: 0xdce2ec,
-        metalness: 0.98,
-        roughness: 0.07,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.04,
-        reflectivity: 1.0,
-        envMapIntensity: 1.65
-      });
-      const liquidOrb = new THREE.Mesh(geo, metalMat);
-      liquidOrb.position.set(2.1, 0.2, 0);
-      scene.add(liquidOrb);
-
-      // Orbiting Liquid-Glass Ring
-      const glassGeo = new THREE.TorusKnotGeometry(2.95, 0.07, 160, 24, 2, 3);
-      const glassMat = new THREE.MeshPhysicalMaterial({
-        color: 0xffffff,
-        metalness: 0.15,
-        roughness: 0.04,
-        transmission: 0.92,
-        thickness: 0.8,
-        ior: 1.5,
-        clearcoat: 1.0,
-        envMapIntensity: 1.9,
-        transparent: true,
-        opacity: 0.82
-      });
-      const glassRing = new THREE.Mesh(glassGeo, glassMat);
-      glassRing.position.copy(liquidOrb.position);
-      scene.add(glassRing);
-
-      // Studio rim lights
-      const keyLight = new THREE.PointLight(0xffffff, 24, 30);
-      keyLight.position.set(5, 5, 6);
-      scene.add(keyLight);
-      const warmLight = new THREE.PointLight(0xff4a1c, 22, 26);
-      warmLight.position.set(-5, -3, 4);
-      scene.add(warmLight);
-      const goldLight = new THREE.PointLight(0xe7c26b, 14, 24);
-      goldLight.position.set(0, -5, 5);
-      scene.add(goldLight);
-
-      let mouseX = 0, mouseY = 0, targetX = 0, targetY = 0, impulse = 0;
-      window.addEventListener("mousemove", (e) => {
-        targetX = (e.clientX / window.innerWidth) * 2 - 1;
-        targetY = -(e.clientY / window.innerHeight) * 2 + 1;
-      });
-      window.addEventListener("click", () => { impulse = 0.35; });
-
-      window.addEventListener("resize", () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-      });
-
-      const clock = new THREE.Clock();
-      let frames = 0, lastFps = performance.now();
-
-      function animate(now) {
-        requestAnimationFrame(animate);
-        frames++;
-        if (now - lastFps > 800) {
-          if (hudFps) hudFps.textContent = Math.min(60, Math.round((frames * 1000) / (now - lastFps)));
-          frames = 0; lastFps = now;
-        }
-
-        const t = clock.getElapsedTime();
-        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        const scrollP = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-        if (scrollBar) scrollBar.style.width = `${scrollP * 100}%`;
-        if (hudScroll) hudScroll.textContent = `${String(Math.round(scrollP * 100)).padStart(2, "0")}%`;
-
-        mouseX += (targetX - mouseX) * 0.06;
-        mouseY += (targetY - mouseY) * 0.06;
-        impulse *= 0.92;
-
-        // Read live WebAudio bass energy from the Showreel (global bridge)
-        const bass = window.__audioBass || 0;
-        warmLight.intensity = 22 + bass * 44;
-        keyLight.intensity = 24 + bass * 22;
-
-        // Morph liquid metal vertices smoothly (audio-reactive + scroll + click)
-        const pos = geo.attributes.position;
-        const amp = 0.24 + scrollP * 0.14 + impulse + bass * 0.34;
-        for (let i = 0; i < pos.count; i++) {
-          const ix = i * 3;
-          const bx = basePos[ix], by = basePos[ix + 1], bz = basePos[ix + 2];
-          const wave =
-            Math.sin(bx * 1.9 + t * 1.35) * Math.cos(by * 1.8 + t * 1.1) * Math.sin(bz * 1.7 + t * 0.9);
-          const scale = 1 + wave * amp;
-          pos.setXYZ(i, bx * scale, by * scale, bz * scale);
-        }
-        pos.needsUpdate = true;
-        geo.computeVertexNormals();
-
-        // Scroll-driven 3D choreography across viewport
-        const orbitX = Math.cos(scrollP * Math.PI * 1.8) * 2.1 + mouseX * 0.65;
-        const orbitY = Math.sin(scrollP * Math.PI * 2.4) * 0.75 + mouseY * 0.45;
-        liquidOrb.position.set(orbitX, orbitY, -scrollP * 1.2);
-        liquidOrb.rotation.y = t * 0.24 + scrollP * Math.PI * 2.2 + mouseX * 0.5;
-        liquidOrb.rotation.x = t * 0.16 + mouseY * 0.4;
-
-        glassRing.position.copy(liquidOrb.position);
-        glassRing.rotation.y = -t * 0.18 - scrollP * Math.PI * 1.5;
-        glassRing.rotation.z = t * 0.12;
-
-        renderer.render(scene, camera);
-      }
-      requestAnimationFrame(animate);
-    } catch (err) {
-      console.warn("WebGL fallback active:", err);
-    }
-  </script>
-
-  <!-- INTERACTIVE UI, SCROLL REVEALS, FLIP CARDS & 3D CAROUSEL -->
   <script>
-    // Scroll Reveal Choreography
-    const revealObs = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("in-view"); });
-    }, { threshold: 0.1 });
-    document.querySelectorAll(".reveal").forEach((el) => revealObs.observe(el));
+    const card = document.getElementById("card");
+    const stage = document.querySelector(".stage");
+    const flipBackBtns = [document.getElementById("flipToBack"), document.getElementById("flipToBackTwo")];
+    const flipFrontBtns = [document.getElementById("flipToFrontTop"), document.getElementById("flipToFront")];
 
-    // Kinetic Matrix-Decode Titles
-    const glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789//_";
-    document.querySelectorAll(".decode-title").forEach((el) => {
-      const target = el.dataset.text || el.textContent;
-      el.addEventListener("mouseenter", () => {
-        let iter = 0;
-        clearInterval(el._iv);
-        el._iv = setInterval(() => {
-          el.textContent = target.split("").map((ch, idx) => (ch === " " || idx < iter) ? ch : glyphs[Math.floor(Math.random() * glyphs.length)]).join("");
-          iter += 1.4;
-          if (iter >= target.length) { el.textContent = target; clearInterval(el._iv); }
-        }, 24);
+    function setFlipped(flipped) {
+      card.classList.remove("is-tilting");
+      card.classList.toggle("is-flipped", flipped);
+      card.style.transform = flipped ? "rotateY(180deg)" : "rotateY(0deg)";
+    }
+
+    flipBackBtns.forEach((btn) => btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setFlipped(true);
+    }));
+    flipFrontBtns.forEach((btn) => btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setFlipped(false);
+    }));
+
+    // Click anywhere on the card body (except links/buttons) to flip
+    card.addEventListener("click", (e) => {
+      if (e.target.closest("a, button")) return;
+      setFlipped(!card.classList.contains("is-flipped"));
+    });
+
+    // Subtle 3D perspective tilt + reactive specular sheen
+    stage.addEventListener("mousemove", (e) => {
+      if (window.innerWidth <= 700) return;
+      const rect = card.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = (e.clientY - rect.top) / rect.height;
+      const rotY = (x - 0.5) * 10;
+      const rotX = (0.5 - y) * 8;
+      const baseY = card.classList.contains("is-flipped") ? 180 : 0;
+      card.classList.add("is-tilting");
+      card.style.transform = `rotateY(${baseY + rotY}deg) rotateX(${rotX}deg)`;
+      document.querySelectorAll(".face").forEach((face) => {
+        face.style.setProperty("--mx", `${x * 100}%`);
+        face.style.setProperty("--my", `${y * 100}%`);
       });
     });
 
-    // Interactive Build-to-Build Pipeline (Agent -> 3D Model -> Flagship Video)
-    const pipeStages = [
-      {
-        step: "01 // LOCAL RIG",
-        title: "Agent Orchestration",
-        sub: "Brief, script, shot list & style bible",
-        kicker: "MULTI-AGENT ORCHESTRATION · LOCAL FIRST",
-        desc: "Custom local tools break creative briefs into structured shot lists and consistent visual rules before a single frame is rendered."
-      },
-      {
-        step: "02 // LOCAL RIG",
-        title: "3D Scene & Rig",
-        sub: "Headless Blender & WebGPU",
-        kicker: "AGENT-DRIVEN 3D PRE-VIS · LOCAL RIG",
-        desc: "Agents drive Headless Blender and WebGPU/Three.js directly—generating deterministic camera paths, spatial blocking, and grey-animatic layouts locally."
-      },
-      {
-        step: "03 // FINAL PASS",
-        title: "Flagship Video",
-        sub: "Frontier Video Synthesis",
-        kicker: "CONTROLLED SYNTHESIS · CLOUD OR LOCAL",
-        desc: "The 3D-locked layout feeds directly into frontier video models or local ComfyUI/Flux workflows—turning short-clip generators into coherent cinema."
-      },
-      {
-        step: "04 // LOCAL RIG",
-        title: "Automated QC",
-        sub: "Multimodal Analysis + FFmpeg",
-        kicker: "EVERY FAILURE BECOMES AN AUTOMATED CHECK",
-        desc: "Pre-flight linters, automated video analysis, and FFmpeg loudness/scene/frame checks catch technical defects before final review."
-      },
-      {
-        step: "05 // HUMAN CALL",
-        title: "Human Taste & Ship",
-        sub: "Curation, sound & delivery",
-        kicker: "TOOLS CATCH DEFECTS · TASTE STAYS HUMAN",
-        desc: "Final editorial judgment, original music/sound design, and responsible-use checks stay human—compounding speed and quality on every next build."
-      }
-    ];
-    const pipelineFlow = document.getElementById("pipelineFlow");
-    const pipeDetail = document.getElementById("pipeDetail");
-    function renderPipe(idx) {
-      const s = pipeStages[idx];
-      document.querySelectorAll(".pipe-node").forEach((n, i) => n.classList.toggle("active", i === idx));
-      pipeDetail.innerHTML = `
-        <div style="flex:1; min-width:260px;">
-          <div class="pipe-detail-kicker">${s.kicker}</div>
-          <div style="font-family:'Syne',sans-serif; font-size:22px; font-weight:700; margin-bottom:6px;">${s.title}</div>
-          <p class="lead" style="font-size:14.5px;">${s.desc}</p>
-        </div>
-        <div class="pills">
-          <span class="pill">Build to Build</span>
-          <span class="pill">Local-First Proprietary Stack</span>
-          <span class="pill">Step ${idx + 1} / 5</span>
-        </div>`;
-    }
-    pipeStages.forEach((s, i) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "pipe-node" + (i === 0 ? " active" : "");
-      b.innerHTML = `<span class="pipe-step">${s.step}</span><div class="pipe-title">${s.title}</div><div class="pipe-sub">${s.sub}</div>`;
-      b.addEventListener("click", () => renderPipe(i));
-      pipelineFlow.appendChild(b);
+    stage.addEventListener("mouseleave", () => {
+      card.classList.remove("is-tilting");
+      const baseY = card.classList.contains("is-flipped") ? 180 : 0;
+      card.style.transform = `rotateY(${baseY}deg) rotateX(0deg)`;
     });
-    renderPipe(0);
 
-    // Unified Hero Showreel (100% Public Independent Reels Only)
-    const reels = [
-      { type: "video", label: "2027 Director's Showreel (NEW)", src: "./assets/showreel_2027.mp4", poster: "./assets/showreel_2027_poster.jpg" },
-      { type: "video", label: "Hybrid Director's Reel (96s)", src: "https://philjonesstudio.netlify.app/demos/01_generative_ai_reel.mp4", poster: "https://philjonesstudio.netlify.app/demos/01_generative_ai_reel.jpg" },
-      { type: "iframe", label: "AI Demo Reel (YouTube)", src: "https://www.youtube.com/embed/h754Y9sebaY?loop=1&playlist=h754Y9sebaY&controls=1&rel=0" }
-    ];
-    const cinemaVideo = document.getElementById("cinemaVideo");
-    const cinemaFrame = document.getElementById("cinemaFrame");
-    const reelPills = document.getElementById("reelPills");
-    const chapterHud = document.getElementById("chapterHud");
-    const scopeCanvas = document.getElementById("scopeCanvas");
-    const scopeCtx = scopeCanvas ? scopeCanvas.getContext("2d") : null;
-
-    // Live WebAudio Analyzer -> drives both Three.js liquid-metal orb & oscilloscope HUD
-    let audioCtx, analyser, freqData, timeData;
-    function initAudioSync() {
-      if (audioCtx || !cinemaVideo) return;
-      try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AC();
-        const src = audioCtx.createMediaElementSource(cinemaVideo);
-        analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 128;
-        src.connect(analyser);
-        analyser.connect(audioCtx.destination);
-        freqData = new Uint8Array(analyser.frequencyBinCount);
-        timeData = new Uint8Array(analyser.fftSize);
-      } catch (e) { /* cross-origin fallback */ }
-    }
-    cinemaVideo.addEventListener("play", () => {
-      initAudioSync();
-      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-    });
-    cinemaVideo.addEventListener("timeupdate", () => {
-      const t = cinemaVideo.currentTime;
-      if (!chapterHud) return;
-      if (t < 7.5) chapterHud.textContent = "00 // 2027 SHOWREEL · 3D SYSTEMS";
-      else if (t < 14.5) chapterHud.textContent = "01 // COMMERCIAL AD CONCEPTS (3-PANEL)";
-      else if (t < 18.5) chapterHud.textContent = "02 // RAPID CUTS · 3D & CULTURE";
-      else if (t < 26.0) chapterHud.textContent = "03 // REJECT RADIO · 2×2 LIVE QUAD";
-      else if (t < 37.5) chapterHud.textContent = "04 // AGENTIC WORKFLOW & AUTOMATED QC";
-      else if (t < 54.5) chapterHud.textContent = "05 // EDITORIAL & LOCAL AI ARCHITECTURE";
-      else chapterHud.textContent = "06 // ONE UNIFIED STUDIO · READY TO SHIP";
-    });
-    function drawScope() {
-      requestAnimationFrame(drawScope);
-      if (!scopeCtx) return;
-      scopeCtx.clearRect(0, 0, 148, 28);
-      if (analyser && !cinemaVideo.paused) {
-        analyser.getByteFrequencyData(freqData);
-        analyser.getByteTimeDomainData(timeData);
-        let bassSum = 0;
-        for (let i = 0; i < 10; i++) bassSum += freqData[i];
-        window.__audioBass = Math.min(1, (bassSum / (10 * 255)) * 1.45);
-        scopeCtx.beginPath();
-        scopeCtx.strokeStyle = "#ff4a1c";
-        scopeCtx.lineWidth = 1.6;
-        for (let i = 0; i < timeData.length; i++) {
-          const x = (i / (timeData.length - 1)) * 148;
-          const y = (timeData[i] / 255) * 24 + 2;
-          if (i === 0) scopeCtx.moveTo(x, y); else scopeCtx.lineTo(x, y);
-        }
-        scopeCtx.stroke();
-      } else {
-        window.__audioBass = (window.__audioBass || 0) * 0.9;
-        scopeCtx.beginPath();
-        scopeCtx.strokeStyle = "rgba(231, 194, 107, 0.45)";
-        scopeCtx.moveTo(10, 14); scopeCtx.lineTo(138, 14);
-        scopeCtx.stroke();
-      }
-    }
-    requestAnimationFrame(drawScope);
-    reels.forEach((r, idx) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "reel-pill" + (idx === 0 ? " active" : "");
-      b.textContent = r.label;
-      b.addEventListener("click", () => {
-        document.querySelectorAll(".reel-pill").forEach((x) => x.classList.remove("active"));
-        b.classList.add("active");
-        if (r.type === "video") {
-          cinemaFrame.style.display = "none";
-          cinemaFrame.src = "";
-          cinemaVideo.style.display = "block";
-          cinemaVideo.src = r.src;
-          if (r.poster) cinemaVideo.poster = r.poster;
-        } else {
-          cinemaVideo.pause();
-          cinemaVideo.style.display = "none";
-          cinemaFrame.style.display = "block";
-          cinemaFrame.src = r.src;
+    function setupCopy(btnId, value, label) {
+      const btn = document.getElementById(btnId);
+      btn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        try {
+          await navigator.clipboard.writeText(value);
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = label; }, 1400);
+        } catch {
+          btn.textContent = value;
         }
       });
-      reelPills.appendChild(b);
-    });
-
-    // 12 Interactive Liquid-Glass 3D Flip Toolkit Cards (100% Public & NDA-Safe)
-    const tools = [
-      { tag: "Sovereign Infra", name: "Local AI Cluster", proof: "Dedicated private multi-node media-gen cluster running custom local pipelines with zero SaaS bottlenecks." },
-      { tag: "Build to Build", name: "Proprietary Tooling", proof: "Custom local-first software and multi-agent creative tools built from scratch to accelerate every project." },
-      { tag: "3D & Shaders", name: "WebGPU & Three.js", proof: "Architected Reject Radio's live 60-track audio-reactive 3D visualizer and interactive WebGL experiences." },
-      { tag: "Local 3D Pre-Vis", name: "Headless Blender", proof: "Agent-driven 3D camera blocking, spatial layout, and grey-animatic renders feeding into video synthesis." },
-      { tag: "Frontier Video", name: "Generative Video", proof: "Long-form visual storytelling, temporal coherence workflows, and hybrid commercial motion direction." },
-      { tag: "Local Pipelines", name: "ComfyUI & Flux", proof: "Custom node graphs, character consistency locks, LoRA workflows, and batch local video rendering." },
-      { tag: "Vision & Audio", name: "MediaPipe + WebAudio", proof: "Built Interactive Motion Synth and real-time skeletal-tracking installations for live cultural events." },
-      { tag: "Audio & Score", name: "Generative Music", proof: "Original scores, spatial WebAudio synthesis, and live DJ/performance production (1,000+ shows)." },
-      { tag: "Visual Direction", name: "Midjourney & Art Dir", proof: "High-craft editorial direction, speculative brand films, and surreal digital worldbuilding." },
-      { tag: "QC & Automation", name: "Linters & FFmpeg", proof: "Automated pre-flight checks, render audits, and FFmpeg loudness/frame quality verification." },
-      { tag: "Frontier Safety", name: "Mercor Red Team", proof: "Adversarial evaluator & QC auditor across frontier LLMs, image, video, and agentic systems." },
-      { tag: "Responsible AI", name: "OWASP / NIST RMF", proof: "Agentic security audits, refusal-boundary calibration, consent-first likeness, and policy-first design." }
-    ];
-    const flipGrid = document.getElementById("flipGrid");
-    tools.forEach((t) => {
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "flip-card";
-      card.innerHTML = `
-        <div class="flip-inner">
-          <div class="flip-face flip-front">
-            <span class="flip-tag">${t.tag}</span>
-            <div class="flip-name">${t.name}</div>
-            <span class="flip-hint">Hover / Click to Flip ↻</span>
-          </div>
-          <div class="flip-face flip-back">
-            <span class="flip-tag">Production Proof</span>
-            <div class="flip-proof">${t.proof}</div>
-            <span class="flip-hint">${t.name}</span>
-          </div>
-        </div>`;
-      card.addEventListener("click", () => card.classList.toggle("is-flipped"));
-      flipGrid.appendChild(card);
-    });
-
-    // Interactive 3D Ring Carousel (starting with fresh 2027 Liquid Metal Art!)
-    const artworks = [
-      "./assets/liquid_metal_art.jpg",
-      "https://i.imgur.com/8A0452d.png", "https://i.imgur.com/z17KLAb.png",
-      "https://i.imgur.com/ZNWSJEJ.png", "https://i.imgur.com/nNQ3UcR.png",
-      "https://i.imgur.com/cUbefW4.png", "https://i.imgur.com/XNvPZZU.png",
-      "https://i.imgur.com/6wYpkz8.png", "https://i.imgur.com/Zf64jlK.png",
-      "https://i.imgur.com/a0thGyl.png", "https://i.imgur.com/jKOd8xC.png",
-      "https://i.imgur.com/5woidR4.png"
-    ];
-    const ring = document.getElementById("carouselRing");
-    const stepDeg = 360 / artworks.length;
-    let ringIdx = 0;
-    const radius = window.innerWidth <= 620 ? 360 : 540;
-    artworks.forEach((url, i) => {
-      const item = document.createElement("div");
-      item.className = "carousel-item";
-      item.style.transform = `rotateY(${i * stepDeg}deg) translateZ(${radius}px)`;
-      item.innerHTML = `<img src="${url}" alt="Generative artwork ${i + 1}" loading="lazy" />`;
-      item.addEventListener("click", () => openLightbox(i));
-      ring.appendChild(item);
-    });
-    function spinTo(idx) {
-      ringIdx = idx;
-      ring.style.transform = `rotateY(${-ringIdx * stepDeg}deg)`;
     }
-    document.getElementById("prevArt").addEventListener("click", () => spinTo(ringIdx - 1));
-    document.getElementById("nextArt").addEventListener("click", () => spinTo(ringIdx + 1));
-    document.getElementById("inspectArt").addEventListener("click", () => {
-      openLightbox(((ringIdx % artworks.length) + artworks.length) % artworks.length);
-    });
 
-    // Lightbox
-    const lb = document.getElementById("lightbox");
-    const lbImg = document.getElementById("lbImg");
-    const lbCount = document.getElementById("lbCount");
-    let lbIdx = 0;
-    function openLightbox(idx) {
-      lbIdx = ((idx % artworks.length) + artworks.length) % artworks.length;
-      lbImg.src = artworks[lbIdx];
-      lbCount.textContent = `${lbIdx + 1} / ${artworks.length}`;
-      lb.classList.add("open");
-    }
-    function closeLightbox() { lb.classList.remove("open"); }
-    document.getElementById("lbClose").addEventListener("click", closeLightbox);
-    document.getElementById("lbPrev").addEventListener("click", () => openLightbox(lbIdx - 1));
-    document.getElementById("lbNext").addEventListener("click", () => openLightbox(lbIdx + 1));
-    lb.addEventListener("click", (e) => { if (e.target === lb) closeLightbox(); });
-    document.addEventListener("keydown", (e) => {
-      if (lb.classList.contains("open")) {
-        if (e.key === "Escape") closeLightbox();
-        if (e.key === "ArrowLeft") openLightbox(lbIdx - 1);
-        if (e.key === "ArrowRight") openLightbox(lbIdx + 1);
-      }
-    });
+    setupCopy("copyEmail", "phillip.jones71@gmail.com", "Copy Email");
+    setupCopy("copyPhone", "919-939-4290", "Copy Phone");
   </script>
 </body>
 </html>

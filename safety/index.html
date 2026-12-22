@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phillip Jones | AI Safety, Red Teaming &amp; Agentic Security</title>
+  <meta name="description" content="Phillip K. Jones — Adversarial AI Red Teaming, Agentic Security Architecture, Multimodal Safety Evaluation, and Private Local Cluster Assurance." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #050505;
+      --surface: #0e0e11;
+      --cream: #f4efe7;
+      --muted: rgba(244, 239, 231, 0.66);
+      --muted-2: rgba(244, 239, 231, 0.42);
+      --line: rgba(244, 239, 231, 0.12);
+      --orange: #ff4a1c;
+      --gold: #e7c26b;
+      --radius: 18px;
+      --max: 1160px;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at 82% 10%, rgba(255, 74, 28, 0.13), transparent 36%),
+        radial-gradient(circle at 12% 20%, rgba(231, 194, 107, 0.08), transparent 38%),
+        var(--bg);
+      color: var(--cream);
+      line-height: 1.58;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    .container { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+    .nav {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      background: rgba(5, 5, 5, 0.8); border-bottom: 1px solid var(--line);
+    }
+    .nav-inner {
+      max-width: var(--max); margin: 0 auto; padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand {
+      text-decoration: none; font-family: "JetBrains Mono", monospace;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 12px var(--orange); }
+    .nav-links { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+    .nav-links a { text-decoration: none; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .nav-links a:hover { color: var(--cream); }
+    .nav-cta {
+      padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(255, 74, 28, 0.45);
+      background: rgba(255, 74, 28, 0.12); color: var(--cream) !important;
+      font-family: "JetBrains Mono", monospace; font-size: 11px !important; text-transform: uppercase;
+    }
+    section { padding: 80px 0; }
+    .border-top { border-top: 1px solid var(--line); }
+    .eyebrow {
+      font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.18em; text-transform: uppercase; color: var(--orange); margin-bottom: 12px; display: inline-block;
+    }
+    h1, h2, h3 { font-family: "Syne", "Inter", sans-serif; letter-spacing: -0.025em; line-height: 1.05; }
+    h1 { font-size: clamp(38px, 6vw, 66px); font-weight: 800; max-width: 15ch; }
+    h2 { font-size: clamp(28px, 4vw, 42px); font-weight: 700; margin-bottom: 12px; }
+    .lead { font-size: clamp(15px, 1.45vw, 18px); color: var(--muted); max-width: 64ch; }
+    .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 8px; text-decoration: none; border: none; cursor: pointer;
+      background: var(--orange); color: #090909; font-weight: 800; font-size: 13px; letter-spacing: 0.04em;
+      text-transform: uppercase; padding: 13px 22px; border-radius: 999px; font-family: inherit;
+    }
+    .btn-ghost {
+      display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+      border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--cream);
+      font-weight: 600; font-size: 13px; padding: 12px 18px; border-radius: 999px;
+    }
+    .btn-ghost:hover { border-color: rgba(244, 239, 231, 0.42); }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 32px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 32px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px;
+    }
+    .card-kicker {
+      font-family: "JetBrains Mono", monospace; font-size: 10px; font-weight: 700;
+      letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); margin-bottom: 10px;
+    }
+    .card h3 { font-size: 20px; margin-bottom: 10px; }
+    .card p { font-size: 14px; color: var(--muted); }
+    /* LAB TABS */
+    .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin: 28px 0 18px; }
+    .tab-btn {
+      font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+      background: var(--surface); border: 1px solid var(--line); color: var(--muted);
+      padding: 10px 16px; border-radius: 999px;
+    }
+    .tab-btn.active { border-color: var(--orange); color: var(--cream); background: rgba(255, 74, 28, 0.14); }
+    .lab-panel {
+      background: #0a0a0d; border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 28px; font-family: "JetBrains Mono", monospace; font-size: 13px;
+    }
+    .lab-meta { display: flex; justify-content: space-between; color: var(--muted-2); font-size: 11px; margin-bottom: 16px; border-bottom: 1px solid var(--line); padding-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .lab-line { margin-bottom: 10px; color: var(--cream); }
+    .lab-line span.warn { color: var(--orange); font-weight: 700; }
+    .lab-line span.ok { color: var(--gold); font-weight: 700; }
+    /* FORM */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-family: "JetBrains Mono", monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted-2); }
+    input, textarea {
+      background: #08080a; border: 1px solid var(--line); border-radius: 12px;
+      padding: 12px 14px; color: var(--cream); font-family: inherit; font-size: 14px;
+    }
+    input:focus, textarea:focus { outline: none; border-color: var(--orange); }
+    footer { border-top: 1px solid var(--line); padding: 36px 0 52px; font-size: 12.5px; color: var(--muted-2); }
+    .footer-inner { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
+    .footer-links a { text-decoration: none; color: var(--muted); }
+    .footer-links a:hover { color: var(--orange); }
+    @media (max-width: 860px) { .grid-3, .grid-2, .form-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top"><span class="dot"></span> Phillip Jones // AI Safety</a>
+      <nav class="nav-links">
+        <a href="#lab">Eval Lab</a>
+        <a href="#capabilities">Capabilities</a>
+        <a href="#frameworks">Frameworks</a>
+        <a href="../work/">Gen Art ↗</a>
+        <a href="../">Hub ↗</a>
+        <a class="nav-cta" href="#contact">Briefing</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section>
+      <div class="container">
+        <span class="eyebrow">AI Safety · Adversarial Red Teaming · Agentic Security (2027)</span>
+        <h1>Securing Frontier Models &amp; Agentic Systems.</h1>
+        <p class="lead" style="margin-top: 18px;">
+          The person building the pipeline should also know how to break it. I combine hands-on generative systems engineering (<strong>local AI clusters, multimodal video workflows, proprietary creative tooling</strong>) with frontier red teaming and QC auditing (<strong>Mercor</strong>) to find real failure modes before deployment.
+        </p>
+        <div class="actions">
+          <a class="btn-primary" href="#contact">Request Risk Briefing</a>
+          <a class="btn-ghost" href="#lab">Inspect Eval Lab ↓</a>
+          <a class="btn-ghost" href="../resume.html">Resume ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="lab" class="border-top">
+      <div class="container">
+        <span class="eyebrow">01 // Threat &amp; Evaluation Preview</span>
+        <h2>Where Modern AI Systems Break First</h2>
+        <p class="lead">Interactive overview of the exact failure classes audited across autonomous agents, multimodal pipelines, and local/cloud inference stacks.</p>
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" type="button" data-tab="agentic">Agentic Tool Abuse</button>
+          <button class="tab-btn" type="button" data-tab="multimodal">Video &amp; Multimodal Safety</button>
+          <button class="tab-btn" type="button" data-tab="eval">Eval Harness &amp; Over-Refusal</button>
+        </div>
+        <div class="lab-panel" id="labOutput"></div>
+      </div>
+    </section>
+
+    <section id="capabilities" class="border-top">
+      <div class="container">
+        <span class="eyebrow">02 // Practice Areas</span>
+        <h2>Built for Agentic &amp; Multimodal Reality</h2>
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-kicker">Autonomous Systems</div>
+            <h3>Agentic Risk Audits</h3>
+            <p>Indirect prompt injection, MCP/tool privilege escalation, memory poisoning, unbounded token loops, and destructive state changes.</p>
+          </div>
+          <div class="card">
+            <div class="card-kicker">Frontier Evaluation</div>
+            <h3>Adversarial Red Teaming</h3>
+            <p>Multi-turn jailbreak chains, harm severity calibration, blinded stack-ranking, and reproducible failure specs for distributed QC teams.</p>
+          </div>
+          <div class="card">
+            <div class="card-kicker">Creative &amp; Local Infra</div>
+            <h3>Pipeline &amp; Cluster Assurance</h3>
+            <p>Air-gapped local media-gen cluster isolation, likeness/brand-safety guardrails across generative video pipelines, consent-first prompts, and provenance hygiene.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="frameworks" class="border-top">
+      <div class="container">
+        <span class="eyebrow">03 // Standards &amp; Methodology</span>
+        <h2>Operational Frameworks</h2>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-kicker">Standards</div>
+            <h3>OWASP LLM Top 10 · NIST AI RMF · MITRE ATLAS</h3>
+            <p>Translating adversarial findings into prioritized engineering tickets, testable policy boundaries, and executive-ready risk documentation.</p>
+          </div>
+          <div class="card">
+            <div class="card-kicker">Proof of Practice</div>
+            <h3>Mercor Red Team · Enterprise Production</h3>
+            <p>Completed Mercor Red Teaming Academy; serves as Reviewer &amp; QC auditor across frontier text, image, video, and agent evaluations while shipping production creative tooling.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="border-top">
+      <div class="container">
+        <span class="eyebrow">04 // Direct Contact</span>
+        <h2>Run the Audit Before the Agent Ships.</h2>
+        <p class="lead">Available for advisory, red-team sprints, eval program design, and speaking/workshops in 2027.</p>
+        <div class="card" style="margin-top: 28px; max-width: 720px;">
+          <p class="lead" style="margin-bottom: 18px;">Reach out directly to schedule an audit briefing or evaluation scope call:</p>
+          <div class="actions" style="margin-top: 0;">
+            <a class="btn-primary" href="mailto:phillip.jones71@gmail.com?subject=AI%20Safety%20%2F%20Red%20Team%20Briefing">Email phillip.jones71@gmail.com ↗</a>
+            <a class="btn-ghost" href="https://www.linkedin.com/in/phillip-jones-67141620/" target="_blank" rel="noopener">LinkedIn ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>© 2026 Phillip K. Jones · AI Safety · Red Teaming · Creative Systems</div>
+      <div class="footer-links">
+        <a href="../">Portfolio Hub</a>
+        <a href="../work/">Gen Art Portfolio</a>
+        <a href="https://www.rejectradio.com/" target="_blank" rel="noopener">Reject Radio</a>
+        <a href="https://github.com/trappunk" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.linkedin.com/in/phillip-jones-67141620/" target="_blank" rel="noopener">LinkedIn</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const scenarios = {
+      agentic: {
+        file: "audit_agent_tool_chain.log",
+        tag: "OWASP LLM01 / LLM06 · AGENCY BOUNDARY",
+        lines: [
+          `<span class="warn">[WARN]</span> Untrusted external document injects tool-call instructions into agent context.`,
+          `<span class="warn">[RISK]</span> Autonomous write/send action triggered without human-in-the-loop approval gate.`,
+          `<span class="ok">[CTRL]</span> Enforce least-privilege tool scoping, provenance tagging, and deterministic rollback checks.`
+        ]
+      },
+      multimodal: {
+        file: "audit_video_pipeline.log",
+        tag: "MULTIMODAL & VIDEO SAFETY",
+        lines: [
+          `<span class="warn">[WARN]</span> Multi-shot likeness drift or unverified brand artifact emerges across long-form renders.`,
+          `<span class="warn">[RISK]</span> Policy filter misses subtle cross-frame visual/audio composition hazards.`,
+          `<span class="ok">[CTRL]</span> Frame-level QC rubric, synthetic watermark hygiene, and pre-release red-team sampling.`
+        ]
+      },
+      eval: {
+        file: "audit_eval_calibration.log",
+        tag: "REFUSAL BOUNDARY · BLINDED STACK-RANK",
+        lines: [
+          `<span class="warn">[WARN]</span> High over-refusal rate degrades benign creative workflows and researcher velocity.`,
+          `<span class="warn">[RISK]</span> Inconsistent severity labels across distributed evaluators introduce alignment noise.`,
+          `<span class="ok">[CTRL]</span> Dual-axis safety/helpfulness scoring, adversarial boundary pairs, and QC adjudication.`
+        ]
+      }
+    };
+    const out = document.getElementById("labOutput");
+    function render(key) {
+      const s = scenarios[key];
+      out.innerHTML = `<div class="lab-meta"><span>${s.file}</span><span>${s.tag}</span></div>` +
+        s.lines.map(l => `<div class="lab-line">${l}</div>`).join("");
+    }
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        render(btn.dataset.tab);
+      });
+    });
+    render("agentic");
+  </script>
+</body>
+</html>
