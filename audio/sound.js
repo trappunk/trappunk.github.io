@@ -19,8 +19,10 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)');
 let owner='', ac, ticket=0, active=null, pending='', raf=0;
 const ctxType=window.AudioContext || window.webkitAudioContext;
 const cache=new Map(), loads=new Map();
-const offsets={groove:0,take:0};
-const notes={groove:$('#gstatus'),take:$('#tstatus')};
+const offsets={groove:0,take:0,bridge:0};
+const bridgeButtons=$$('[data-score]'),brPlay=$('#bridgePlay'),brSeek=$('#bridgeSeek');
+let bridgeIndex=0;
+const notes={groove:$('#gstatus'),take:$('#tstatus'),bridge:$('#bridgeStatus')};
 const styles=$$('[data-style]'), choices=$$('[data-q]'), takes=$$('[data-take]');
 const gPlay=$('#groovePlay'),gSeek=$('#grooveSeek'),gStart=$('#grooveZero');
 const tPlay=$('#takePlay'),tSeek=$('#takeSeek'),pick=$('#reveal');
@@ -36,8 +38,8 @@ function shuffle(){
   const all=['012','021','102','120','201','210'].filter(s=>s!==order.join(''));
   order=Array.from(all[Math.floor(Math.random()*all.length)],Number);
 }
-const sourceFor = (k,n) => k==='groove'?'sound/r'+two(n+1)+'.mp3':settings[order[n]].file;
-const indexOf = k => k==='groove'?selection:current;
+const sourceFor = (k,n) => k==='bridge'?['case/motion.mp3','case/house.mp3'][n]:k==='groove'?'sound/r'+two(n+1)+'.mp3':settings[order[n]].file;
+const indexOf = k => k==='bridge'?bridgeIndex:k==='groove'?selection:current;
 const isOn = k => active?.kind===k;
 const running = k => pending===k || isOn(k);
 async function fetchSound(url){
@@ -55,7 +57,7 @@ async function obtain(url,kind){
   }
   if(loads.has(url))return loads.get(url);
   const job=fetchSound(url).then(raw=>ac.decodeAudioData(raw)).then(src=>{
-    if(src.duration<9.98)throw new Error('incomplete preview');
+    if(src.duration<(kind==='bridge'?19.97:9.98))throw new Error('incomplete preview');
     const sr=src.sampleRate,N=10*sr;
     let buf=src;
     if(kind==='groove'){
@@ -83,7 +85,7 @@ async function obtain(url,kind){
 function position(k,now=ac?.currentTime||0){
   if(!isOn(k))return offsets[k];
   const t=active.startAt+Math.max(0,now-active.t0);
-  return k==='groove'?t%10:Math.min(10,t);
+  return k==='groove'?t%10:Math.min(k==='bridge'?20:10,t);
 }
 function fade(voice,time,duration){
   if(!voice)return;
@@ -107,7 +109,7 @@ function focusOn(k){
   for(const v of avClips)if(k!==v.id&&!v.paused)v.pause();
   if(k!=='radio'&&!radio.paused)radio.pause();
   if(k!=='intro'&&!intro.paused)intro.pause();
-  for(const a of ['groove','take'])if(a!==k)halt(a);
+  for(const a of ['groove','take','bridge'])if(a!==k)halt(a);
   owner=k;
 }
 function startSource(kind,idx,buf,seek){
@@ -115,7 +117,7 @@ function startSource(kind,idx,buf,seek){
   const same=old?.kind===kind;
   const t0=ac.currentTime+.012;
   let startAt=Number.isFinite(seek)?seek:position(kind,t0);
-  if(kind==='take'&&startAt>9.965)startAt=0;
+  if((kind==='take'&&startAt>9.965)||(kind==='bridge'&&startAt>19.965))startAt=0;
   const node=ac.createBufferSource(),vol=ac.createGain();
   node.buffer=buf;node.connect(vol).connect(ac.destination);
   node.loop=kind==='groove';
@@ -128,7 +130,7 @@ function startSource(kind,idx,buf,seek){
   node.onended=()=>{
     node.disconnect();vol.disconnect();
     if(voice!==active)return;
-    active=null;offsets[kind]=kind==='take'?10:0;
+    active=null;offsets[kind]=kind==='bridge'?20:kind==='take'?10:0;
     if(!pending)owner='';
     refresh();
   };
@@ -155,7 +157,7 @@ async function listen(kind,seek){
 function seekTo(k,p){
   offsets[k]=p;
   if(running(k)){
-    if(k==='take'&&p>=9.995){halt(k,false);offsets.take=10;refresh();return}
+    if(k!=='groove'&&p>=(k==='bridge'?19.995:9.995)){halt(k,false);offsets[k]=k==='bridge'?20:10;refresh();return}
     const idx=indexOf(k),buf=cache.get(sourceFor(k,idx));
     if(buf&&ac?.state==='running'){ticket++;startSource(k,idx,buf,p)}
     else listen(k,p);
@@ -180,6 +182,13 @@ takes.forEach(b=>b.onclick=()=>choose(Number(b.dataset.take)));
 gPlay.onclick=()=>running('groove')?halt('groove'):listen('groove');
 tPlay.onclick=()=>running('take')?halt('take'):listen('take');
 $('#mix').onclick=()=>change((selection+1+Math.floor(Math.random()*15))%16);
+bridgeButtons.forEach((b,i)=>b.onclick=()=>{
+  if(i===bridgeIndex&&running('bridge'))return;
+  bridgeIndex=i;listen('bridge');
+});
+brPlay.onclick=()=>running('bridge')?halt('bridge'):listen('bridge');
+brSeek.oninput=()=>seekTo('bridge',Number(brSeek.value));
+$('#bridgeBack').onclick=()=>{if(running('bridge'))seekTo('bridge',0);else listen('bridge',0)};
 gStart.onclick=()=>seekTo('groove',0);
 gSeek.oninput=()=>seekTo('groove',Number(gSeek.value));
 tSeek.oninput=()=>seekTo('take',Number(tSeek.value));
@@ -239,6 +248,10 @@ function trace(t){
 function drawMeters(){
   const g=position('groove'),t=position('take');
   stamp(gSeek,g);stamp(tSeek,t);
+  const bridgeAt=position('bridge');
+  stamp(brSeek,bridgeAt);brSeek.setAttribute('aria-valuetext',clock(bridgeAt)+' of 0:20');
+  $('#cursor').style.left=Math.min(99.65,5*bridgeAt)+'%';
+  $('#bridgeTime').textContent=clock(bridgeAt)+' / 0:20';
   if(!motion.matches||!running('groove'))trace(g);
   else trace(0);
   const bar=Math.floor(g/2.5)+1,beat=Math.floor(g/.625)%4+1;
@@ -259,6 +272,10 @@ function animate(){
   raf=requestAnimationFrame(step);
 }
 function refresh(){
+  bridgeButtons.forEach((b,i)=>mark(b,i===bridgeIndex));
+  icon(brPlay,running('bridge')?'halt':'go');
+  label(brPlay,running('bridge')?'Pause Light to Sound':'Play Light to Sound');
+  brPlay.querySelector('span').textContent=pending==='bridge'?'Loading…':isOn('bridge')?'Pause':'Play';
   const style=selection>>3;
   styles.forEach((b,i)=>mark(b,i===style));
   choices.forEach(b=>mark(b,Number(b.dataset.v)===((selection>>(2-Number(b.dataset.q)))&1)));
@@ -354,7 +371,7 @@ $$('[data-stamp]').forEach(b=>b.onclick=()=>{
   radio.play().catch(()=>{radio.focus()});
 });
 const leave=()=>{
-  intro.pause();radio.pause();avClips.forEach(v=>v.pause());for(const k of ['groove','take'])halt(k)
+  intro.pause();radio.pause();avClips.forEach(v=>v.pause());for(const k of ['groove','take','bridge'])halt(k)
 };
 on(window,'pagehide',leave);
 on(document,'visibilitychange',()=>{if(document.hidden)leave()});

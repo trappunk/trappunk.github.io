@@ -444,3 +444,24 @@ footer>p{flex-basis:100%;font-size:14px;color:var(--muted);border-top:1px solid 
   .avactions,.avcredit{align-self:center}.avgrid article>details{width:100%}
  }
 }
+
+.score{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.18fr);gap:clamp(32px,4.5vw,78px);align-items:center;background:var(--ink);color:var(--paper);padding:clamp(24px,3.4vw,52px);border-radius:12px;margin-top:clamp(32px,4vw,66px)}
+.score .mono{font-size:12px;color:var(--acid)}.score h3{font-size:clamp(34px,3.05vw,51px);line-height:1.035;letter-spacing:-.054em;margin:14px 0 12px;max-width:11.6em}
+.score p{font-size:clamp(16px,1.25vw,19px);line-height:1.44;color:#daddd4;letter-spacing:-.01em}
+.switchAB{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.switchAB button{font-size:clamp(14px,1.18vw,17px);border:1px solid #80867c;padding:10px 5px;min-height:49px;border-radius:5px}
+.switchAB [aria-pressed=true]{background:var(--acid);color:var(--ink);border-color:var(--acid)}
+.scoreroll{position:relative;margin:19px 0 16px;height:clamp(75px,7vw,110px);overflow:hidden}
+.scoreroll svg{position:absolute;inset:0;width:100%;height:100%}
+.scoreroll #cursor{display:block;position:absolute;top:0;bottom:0;left:0;width:3px;background:#ff8353}
+.scoreroll input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+.scoreroll:focus-within{outline:2px solid #72abfe;outline-offset:4px}
+.bridgeCtrl,.bridgeCtrl button{display:flex;align-items:center;gap:8px}
+.bridgeCtrl button{height:44px;min-width:64px;justify-content:center;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+.bridgeCtrl .mono{margin-left:auto;color:#d6dacf;letter-spacing:0}
+.bridgeCtrl #bridgePlay{background:var(--paper);color:var(--ink);padding:0 17px;border-radius:30px;text-decoration:none}
+#bridgePlay svg{width:17px;height:17px}
+#bridgeStatus:not(:empty){margin-top:8px;font-size:14px;color:#ffc09c}
+@media(max-width:850px){.score{grid-template-columns:1fr;gap:24px}.score h3{max-width:none}}
+@media(max-width:540px){.score{padding:24px 17px}.score h3{font-size:33px}.switchAB button{font-size:13px;letter-spacing:-.02em}.bridgeCtrl{gap:6px}.bridgeCtrl #bridgePlay{padding-inline:13px}.bridgeCtrl .mono{font-size:11px}}
+@media(max-width:370px){.bridgeCtrl #bridgePlay{padding-inline:10px;font-size:14px}.bridgeCtrl button{min-width:50px;font-size:14px}.bridgeCtrl .mono{font-size:10px}}
