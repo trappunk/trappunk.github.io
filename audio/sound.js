@@ -74,7 +74,7 @@ async function obtain(url,kind){
       }
     }
     cache.set(url,buf);
-    if(cache.size>8)cache.delete(cache.keys().next().value);
+    if(cache.size>3)cache.delete(cache.keys().next().value);
     return buf;
   });
   loads.set(url,job);
@@ -246,10 +246,12 @@ function drawMeters(){
 }
 function animate(){
   if(raf)return;
-  const step=()=>{
+  let last=-Infinity;
+  const step=(now)=>{
     raf=0;
     if(!active)return;
-    drawMeters();raf=requestAnimationFrame(step);
+    if(now-last>=(motion.matches?125:32)){drawMeters();last=now}
+    raf=requestAnimationFrame(step);
   };
   raf=requestAnimationFrame(step);
 }
@@ -361,7 +363,8 @@ if(typeof IntersectionObserver!=='undefined'){
 }
 on(motion,'change',()=>{if(motion.matches&&intro.muted)intro.pause()});
 shuffle();refresh();renderFilm();
-if(!motion.matches&&!navigator.connection?.saveData&&!document.hidden&&!location.hash){
+const slowLink=navigator.connection?.saveData || /2g|3g/.test(navigator.connection?.effectiveType||'');
+if(!motion.matches&&!slowLink&&!document.hidden&&!location.hash){
   const r=intro.play();
   if(r)r.catch(renderFilm);
 }

@@ -385,3 +385,27 @@ footer>p{flex-basis:100%;font-size:14px;color:var(--muted);border-top:1px solid 
 .radioBar .mini:hover{background:#daff87}
 .radioWrap{min-width:0}
 @media(max-width:540px){.mail .mailicon{display:block}.mail svg:first-child{display:none}.links .mail{height:44px;width:26px}.nav .links{gap:clamp(14px,3.9vw,22px)}}
+/* Research */
+#local{background:#e1e8d4;color:var(--ink)}
+#local .eyebrow{border-color:#a8b19b}
+#local .eyebrow b{color:#923009}
+.labgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:8%;margin-top:clamp(31px,4vw,64px)}
+#localTitle{font-size:clamp(42px,4.73vw,75px);line-height:.995;letter-spacing:-.06em;text-wrap:pretty;max-width:12.75em}
+.thesis p{font-size:clamp(18px,1.55vw,23px);line-height:1.38;letter-spacing:-.025em;margin:1.35em 0;max-width:26em}
+#local .cta{display:flex}
+#local .cta svg{width:20px;color:var(--acid)}
+.budget{display:block;color:#454e3f;margin-top:11px;font-size:14px}
+.builds>div+div{margin-top:24px;padding-top:24px;border-top:1px solid #a8b19b}
+.builds p{font-size:clamp(16px,1.24vw,19px);line-height:1.46;margin-top:10px;max-width:42em}
+.measures{display:flex;gap:clamp(24px,4vw,58px);margin-top:20px}
+.measures dt{font-size:clamp(28px,2.69vw,44px);line-height:1.04;font-weight:720;letter-spacing:-.052em}
+.measures dd{font-size:14px;color:#454e3f;line-height:1.25;margin-top:6px}
+.byline a{text-decoration:none;border-bottom:1px solid currentColor}
+.byline a:hover{border-color:var(--orange)}
+@media(max-width:980px){.labgrid{gap:5%}}
+@media(max-width:799px){.labgrid{display:block}.thesis{margin-bottom:34px}.thesis p{max-width:38em;margin:1em 0 1.2em}#localTitle{max-width:15em}.builds>div+div{padding-top:19px;margin-top:19px}}
+@media(max-width:720px){.labgrid{margin-top:24px}.builds h3{font-size:25px}.measures{gap:35px}}
+@media(max-width:540px){.links .navAbout{display:none}#localTitle{font-size:clamp(36px,10.6vw,48px)}.budget{font-size:13px}.measures{justify-content:flex-start;gap:22px}.measures dd{font-size:13px}}
+@media(max-width:389px){#local .eyebrow{font-size:8.8px;gap:6px}.byline{font-size:10px}.nav .links{gap:11px}}
+
+.links a{white-space:nowrap}@media(max-width:430px){.longnav{display:none}.nav .links{gap:clamp(13px,4.7vw,23px)}}@media(min-width:721px) and (max-width:840px){.nav .links{gap:16px}.logo{font-size:18px;gap:8px}}
