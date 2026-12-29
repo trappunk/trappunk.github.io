@@ -101,7 +101,10 @@ function halt(k,save=true){
   if(owner===k)owner='';
   refresh();
 }
+const avClips=$$('.avfilm');
+for(const v of avClips)on(v,'play',()=>{if(!v.paused)focusOn(v.id)});
 function focusOn(k){
+  for(const v of avClips)if(k!==v.id&&!v.paused)v.pause();
   if(k!=='radio'&&!radio.paused)radio.pause();
   if(k!=='intro'&&!intro.paused)intro.pause();
   for(const a of ['groove','take'])if(a!==k)halt(a);
@@ -351,7 +354,7 @@ $$('[data-stamp]').forEach(b=>b.onclick=()=>{
   radio.play().catch(()=>{radio.focus()});
 });
 const leave=()=>{
-  intro.pause();radio.pause();for(const k of ['groove','take'])halt(k)
+  intro.pause();radio.pause();avClips.forEach(v=>v.pause());for(const k of ['groove','take'])halt(k)
 };
 on(window,'pagehide',leave);
 on(document,'visibilitychange',()=>{if(document.hidden)leave()});

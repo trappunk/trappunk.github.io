@@ -40,7 +40,7 @@
 </svg>
 <header><nav class="wrap nav" aria-label="Main">
 <a href="#top" class="logo" aria-label="Reject Radio, back to top"><svg aria-hidden="true"><use href="#rr"/></svg><span>REJECT RADIO</span></a>
-<div class="links"><a href="#groove">Groove<span class="longnav"> Studies</span></a><a href="#test">LoRA<span class="longnav"> test</span></a><a href="#local">Local AI</a><a class="navAbout" href="#about">About</a><a href="mailto:phillip.jones71@gmail.com" class="mail" aria-label="Email Phillip">Email <svg aria-hidden="true"><use href="#arrow"/></svg><svg class="mailicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 6 9 7 9-7"/></svg></a></div>
+<div class="links"><a href="#groove">Groove<span class="longnav"> Studies</span></a><a href="#test">LoRA<span class="longnav"> test</span></a><a href="#local">Local AI</a><a href="#av" aria-label="Audiovisual work">AV<span class="longnav"> work</span></a><a class="navAbout" href="#about">About</a><a href="mailto:phillip.jones71@gmail.com" class="mail" aria-label="Email Phillip">Email <svg aria-hidden="true"><use href="#arrow"/></svg><svg class="mailicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 6 9 7 9-7"/></svg></a></div>
 </nav></header>
 <main id="main">
 <section class="wrap intro" aria-labelledby="title">
@@ -126,6 +126,7 @@
 <details id="method"><summary>How I ran the test</summary>
 <div class="method"><p>I supplied the recordings and directed the tests. Codex implemented and ran the Python and MLX pipeline locally. HTDemucs separated the instruments. After screening for repeats, I kept 18 full-mix and 16 stem excerpts of 15 seconds each.</p>
 <p>The rank-8 LoRA ran for 240 steps on Stable Audio 3 Small Music. The 3:03 training time falls inside the 10:41 from the start of separation to the first pair, “Pressure.” Installation and subsequent listening tests took additional time.</p>
+<p>I also compared two smaller runs. Cutting rank from 8 to 4 halved the file size, while peak training memory barely changed. A separate run used only the full mixes. I listen for definition in the chords as well as weight in the bass before choosing a setting.</p>
 <p>For “Night Drive,” I held seed 6719 and the prompt fixed. The ten-second excerpts are matched to −18 LUFS. The percentage after the reveal measures the share of energy from 30 Hz to below 120 Hz. It can help explain a preference. It can’t decide which take sounds best.</p></div>
 </details>
 <div id="brief">
@@ -154,8 +155,30 @@
 <p>My studio turns decisions about timing, harmony and bass into sound with synthesis. For this site I rendered each variation once. Your browser can switch grooves mid-bar without running a model or sending a prompt to a server.</p></div>
 </div></div></div></section>
 
+<section id="av" class="wrap padded" aria-labelledby="avtitle">
+<div class="eyebrow mono"><span><b>04</b> Audiovisual instruments</span><span>2025 — 2026</span></div>
+<div class="avtitle"><h2 id="avtitle">Play the picture.</h2><p>At The Fruit, I worked on sound, lights and projection. I wanted a gesture to change what the room heard and what it saw.</p></div>
+<div class="avgrid">
+<article aria-labelledby="motionTitle">
+<video class="avfilm" id="motionFilm" aria-label="Motion Score performance, 20 seconds with instrumental sound" aria-describedby="motionDesc" playsinline controls preload="none" width="864" height="486" poster="media/motion.jpg" src="media/motion.mp4"><a href="media/motion.mp4">Play Motion Score</a></video>
+<div class="avcaption mono"><span>Websim v79 · 2025</span><span>00:20</span></div>
+<h3 id="motionTitle">Motion Score</h3>
+<p id="motionDesc">I built a browser instrument that turned movement in a video into synth notes and drums. In this new edition, the colored shapes play a pattern at 96 BPM. Drag a light to change the pitch, then save the performance as MIDI.</p>
+<div class="avactions"><a class="cta" href="motion.html">Play it yourself <svg aria-hidden="true"><use href="#arrow"/></svg></a><span>No camera needed</span></div>
+<details><summary>Why I reduced the resolution</summary><p>On my M1 MacBook Air, motion detection took a median 18.35 ms per frame at 960 × 540. A rewritten detector using a 160 × 90 grid took 2.80 ms. Both saw movement on 120 of 120 test frames. Small changes can disappear on the coarser grid.</p><p>I timed both detectors on the same generated frames in Chrome, alternating the order after 20 warm-ups. That includes reading pixels and finding connected regions. It excludes drawing and audio. The algorithms and minimum region sizes differ, so the test measures the combined change.</p></details>
+</article>
+<article aria-labelledby="aetherTitle">
+<video class="avfilm" id="aetherFilm" aria-label="AETHER and Corner Room, 20 seconds with instrumental sound" aria-describedby="aetherDesc" playsinline controls preload="none" width="960" height="540" poster="media/aether.jpg" src="media/aether.mp4"><a href="media/aether.mp4">Play AETHER</a></video>
+<div class="avcaption mono"><span>Mixman DM2 · 2026</span><span>00:20</span></div>
+<h3 id="aetherTitle">AETHER</h3>
+<p id="aetherDesc">I got a Mixman DM2 controller working again and turned its jog wheels into camera controls. Here, “Corner Room” from House Audio Studio drives four of my ten WebGL scenes. Watch the same picture resolve into an 8 × 8 grid of lights.</p>
+<div class="avcredit"><b>In the film</b> · Original shaders and pad output. Simulated depth and controls.</div>
+<details><summary>How the stage works</summary><p>The engine can combine a Kinect’s 80 × 60 depth grid with color video and audio energy. A second window sends the picture to a projector while the first handles sound. The pad preview shows the output for an Ableton Push.</p><p>In this render, synthetic depth becomes slices, then a point cloud, wireframe and thermal cells. The beat switches from boom bap to jazz halfway through. I used simulated inputs to make the film without connecting stage hardware.</p></details>
+</article>
+</div></section>
+
 <section id="about" class="history" aria-labelledby="at"><div class="wrap padded">
-<div class="eyebrow mono"><span><b>04</b> Background</span><span>Durham, NC</span></div>
+<div class="eyebrow mono"><span><b>05</b> Background</span><span>Durham, NC</span></div>
 <div class="historygrid">
 <div class="profile">
 <img src="media/phillip.jpg" width="864" height="1152" alt="Phillip Jones" loading="lazy">
@@ -172,7 +195,7 @@
 <footer class="wrap"><div><svg aria-hidden="true"><use href="#rr"/></svg> <span>Phillip Jones</span></div>
 <a class="contact" href="mailto:phillip.jones71@gmail.com">phillip.jones71@gmail.com <svg aria-hidden="true"><use href="#arrow"/></svg></a>
 <a href="#top" class="back">Back to top ↑</a>
-<p>Music and creative direction by Phillip Jones. The interactive studies and 3D sampler visualization were built with Codex. “The Brief” uses synthetic voices from Sound.</p>
+<p>Music and creative direction by Phillip Jones. I worked with Codex on the interactive studies, the 3D sampler visualization, the Websim restoration and the AV renders. “The Brief” uses synthetic voices from Sound.</p>
 </footer>
 </body>
 </html>
