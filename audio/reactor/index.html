@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A two-prompt instrument by Phillip Jones. Play one continuous 56-second session from an M1 MacBook Air and perform the effects in your browser.">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Reject Reactor · Phillip Jones">
+<meta property="og:description" content="Can you DJ with two prompts? Hear one continuous take on an 8 GB M1 Air and play the effects yourself.">
+<meta property="og:url" content="https://trappunk.github.io/audio/reactor/">
+<meta property="og:image" content="https://trappunk.github.io/audio/media/reactor-session.jpg">
+<meta property="og:image:alt" content="The Reject Reactor two-prompt mixer during a session">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#080b08">
+<title>Reject Reactor · Phillip Jones / Reject Radio</title>
+<link href="wordmark.svg" rel="icon" type="image/svg+xml">
+<link href="index.css" rel="stylesheet">
+<script defer src="presets.js"></script><script defer src="reactor.js"></script>
+</head>
+<body><div id="home"></div>
+<header><div class="rail">
+<a href="https://rejectradio.com/" class="brand"><img src="wordmark.svg" alt="" width="30" height="30"> REJECT RADIO</a>
+<span class="by">PHILLIP JONES <span>/</span> TENNIS RODMAN</span>
+<a class="alt" href="https://rejectractornewwack.ai.studio/" rel="noopener noreferrer" target="_blank">AI Studio version <span aria-hidden="true">↗</span></a></div></header>
+<main>
+<section class="intro" aria-labelledby="title">
+<div><div class="over" id="key">Recorded session <span>/</span> Live effects</div>
+<h1 id="title">REJECT <em>REACTOR</em></h1></div>
+<div class="pitch"><h2>Can you DJ with two prompts?</h2>
+<p id="tip">Press play. At 0:14 I push the beat toward funk. Drag across the grid to filter the sound.</p>
+</div></section>
+<noscript>For the effects, enable JavaScript. <a href="session.mp3">Play just the audio</a>.</noscript>
+<section class="unit transport" aria-label="Session controls">
+<div class="bar"><div class="badges"><span class="light"></span><span id="modeInfo">SESSION_01</span></div>
+<div id="modelLabel">MAGENTA REALTIME 2 SMALL &nbsp;/&nbsp; M1 AIR</div></div>
+<div class="deck">
+<div class="playgroup">
+<button id="play" class="play" type="button"><span class="ico" aria-hidden="true">▶</span><span>Play session</span></button>
+<button id="reset" class="icon" type="button" aria-label="Return to the beginning" title="Return to the beginning">|◀</button></div>
+<div class="scope" id="scope">
+<canvas aria-hidden="true" id="wave" width="800" height="65"></canvas>
+<input id="seek" type="range" min="0" max="56" step="0.1" value="0" aria-label="Session position in seconds"></div>
+<div class="clock"><output id="time" aria-live="off">0:00</output><span id="end">/ 0:56</span></div>
+<button type="button" class="jump" id="jump">Jump to 0:14 <span aria-hidden="true">↗</span></button></div>
+<div class="strip"><span id="feedback" role="status">One continuous take · Seven prompt changes</span><span id="buffer"></span>
+<div id="modes" hidden><button id="replay" aria-pressed="true" type="button">Replay</button><button id="live" type="button" aria-pressed="false">Live on Mac</button></div>
+</div></section>
+<section class="patch" aria-label="Prompt routing">
+<div class="sources">
+<div class="unit prompt a"><div class="bar"><label for="a">A &nbsp;/&nbsp; <span id="aName">Electro</span></label><span id="aPct">100%</span></div>
+<textarea rows="3" spellcheck="false" id="a" readonly maxlength="200" aria-describedby="mixHelp">electronic instrumental, breakbeat, electro, drum machine, techno, fast, bass, synthesizer</textarea>
+<div class="meter"><i id="aBar"></i></div></div>
+<button id="form" class="model" type="button" title="Change the wireframe" aria-label="Change the wireframe shape"><future-gyro shape="donut" aria-hidden="true"></future-gyro><span aria-hidden="true">SYS.VIS / <b id="shape">01</b></span></button>
+<div class="unit prompt b"><div class="bar"><label for="b">B &nbsp;/&nbsp; <span id="bName">Funk</span></label><span id="bPct">0%</span></div>
+<textarea rows="3" spellcheck="false" id="b" readonly maxlength="200" aria-describedby="mixHelp">instrumental funk, electric bass line, brass and drums, rhodes chords, soul, jazz funk, groove</textarea>
+<div class="meter"><i id="bBar"></i></div></div>
+</div>
+<div class="blend">
+<div class="readout"><span id="mixLabel">RECORDED PROMPT MIX</span><span class="path"><b>A</b><input id="mix" type="range" aria-labelledby="mixLabel" aria-describedby="mixHelp" min="0" max="100" value="0" disabled><b>B</b></span></div>
+<p id="mixHelp">The fader follows the two prompt weights I sent to the model.</p>
+<label id="temperature" hidden>Variation <input id="temp" type="range" min="90" max="145" value="125"><span id="tempNum">1.25</span></label></div>
+</section>
+<section class="unit effects" aria-labelledby="fx">
+<div class="bar"><h2 id="fx">Performance &nbsp;/&nbsp; Live effects</h2><span id="fxread">DRY</span></div>
+<div class="rack">
+<div class="touch"><div id="pad" role="img" aria-label="XY effects pad. Filter increases to the right, echo increases toward the top. Equivalent sliders follow.">
+<canvas id="trace" width="600" height="200" aria-hidden="true"></canvas>
+<span class="grip" aria-hidden="true" id="cursor"></span><span class="hint">ECHO ↑</span><span class="hint bottom">FILTER →</span><span class="here">DRAG HERE</span>
+</div></div>
+<div class="faders">
+<label>Filter <input type="range" id="cut" min="0" max="100" value="100"><span id="filterValue">20k</span></label>
+<label>Echo <input type="range" id="echo" min="0" max="100" value="0"><span id="echoValue">0%</span></label>
+<label>Room <input type="range" id="room" min="0" max="100" value="0"><span id="roomValue">0%</span></label>
+<label>Drive <input type="range" id="drive" min="0" max="100" value="0"><span id="driveValue">0%</span></label>
+</div>
+<div class="keys">
+<button id="gate" type="button" aria-pressed="false">Stutter</button><button id="thin" type="button" aria-pressed="false">Hi-pass</button>
+<button id="dry" type="button">Reset FX</button><button id="record" type="button" aria-pressed="false" disabled><span aria-hidden="true">●</span> Record</button>
+</div></div>
+<div class="recordinfo" id="recordinfo" hidden><span id="recstate" role="status">Recording your mix</span><a id="save" hidden>Save WAV ↓</a></div>
+</section>
+<details id="notes"><summary>Behind the session</summary>
+<div class="notes"><div><h2>Two decks, one stream</h2><p>I built Reject Reactor to steer a piece of music the way I’d work a mixer. My original version sent weighted prompts to Lyria RealTime. When Google retired that endpoint, I kept the controls and changed what they talk to.</p></div>
+<div><h2>The laptop test</h2><p>On an 8 GB M1 MacBook Air, Magenta RealTime 2 Small rendered 56 seconds of stereo audio in 55.05 seconds with the model loaded. I changed the balance between two style embeddings seven times and kept the same stream running. Listen for the return to electro at 0:37.</p></div>
+<div><h2>What you’re hearing</h2><p id="provenance">The audio and prompt moves here are recorded. The filter, echo, room, drive, stutter, hi-pass and WAV recorder run in your browser. I can generate new music in the live edition on my Mac.</p></div>
+</div></details>
+<footer><a href="../#instruments" id="portfolio">← Phillip Jones / Portfolio</a><a href="session.mp3">Audio only · MP3</a><a href="credits.txt">Credits &amp; licenses</a></footer>
+</main></body></html>
