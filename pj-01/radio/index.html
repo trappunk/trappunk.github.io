@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="robots" content="noindex, noarchive">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data: blob:; media-src 'self' https://rejectradio.s3.us-east-2.amazonaws.com; font-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:,"><title>Reject Radio · Mission Select — Tennis Rodman</title>
 <script src="engine.js"></script>
 
@@ -350,10 +350,16 @@
         <button id="downvote-btn">👎</button>
     </div>
 
-    <div id="song-picker-modal">
-        <div id="song-picker-list"></div>
-        <button id="song-picker-close-btn">CLOSE</button>
-    </div>
+<div id="song-picker-modal" aria-modal="true" role="dialog" aria-label="Tracks">
+ <div class="collections" id="trackSets" role="group" aria-label="Playlist"><button type="button" data-set="all" aria-pressed="true">Full station <span>60</span></button><button type="button" data-set="pj" aria-pressed="false">PJ-01 <span>8</span></button></div>
+ <input type="search" id="filterTracks" placeholder="Find a track" aria-label="Find a track" autocomplete="off" spellcheck="false">
+ <div id="pickerTip"></div>
+ <div id="song-picker-list"></div>
+ <button id="song-picker-close-btn" type="button">Close</button>
+</div>
+
+
+
 
 
 
@@ -500,11 +506,12 @@
  <div class="intro-copy"><div class="kicker"><i></i> TENNIS RODMAN &nbsp; / &nbsp; GUEST</div>
  <h1 id="rrname">REJECT<br>RADIO</h1>
  <p id="context">Play the original station. Aim at the shapes and tap to shoot as the music moves them.</p>
+ <div class="collections" id="startSets" role="group" aria-label="Playlist"><button type="button" data-set="all" aria-pressed="true">Full station <span>60</span></button><button type="button" data-set="pj" aria-pressed="false">PJ-01 <span>8</span></button></div>
  <div class="start-actions"><button id="play3d" type="button"><b>▶</b> Play with visuals</button><button id="playAudio" type="button">Music only</button></div></div>
  </div>
- <div class="from"><span id="recordNumber">01 / 08</span><span id="cue">Magnum Opus</span><span id="entryTime">00:00</span></div>
+ <div class="from"><span id="recordNumber">01 / 60</span><span id="cue">Echoes of Connection</span><span id="entryTime">00:00</span></div>
 </section></div>
-<section id="listening" aria-label="Music only" hidden><div class="kicker"><i></i> REJECT RADIO &nbsp; / &nbsp; TENNIS RODMAN</div><h1 id="audioTitle"></h1><div id="quietNote">Eight full songs</div></section>
+<section id="listening" aria-label="Music only" hidden><div class="kicker"><i></i> REJECT RADIO &nbsp; / &nbsp; TENNIS RODMAN</div><h1 id="audioTitle"></h1><div id="quietNote">Full station · 60 tracks</div></section>
 <a id="backPJ" hidden href="../">← PJ-01</a>
 <div id="guestNotice" role="status" hidden></div>
 
@@ -679,7 +686,8 @@
 
 
         // --- Audio & Playlist ---
-const records=[{"id": "magnum-opus", "name": "Magnum Opus", "url": "../parts/a6eabfcef3db39fff.mp3"}, {"id": "ferrofluid", "name": "Ferrofluid", "url": "../parts/affd8a32dd0ee4ba9.mp3"}, {"id": "getaway-suite", "name": "Getaway Suite", "url": "../parts/acb6b01a6481e96d8.mp3"}, {"id": "designated-driver", "name": "Designated Driver", "url": "../parts/a646e289027b79a7f.mp3"}, {"id": "gutter-freq", "name": "Gutter Freq", "url": "../parts/af24b837332e8c3bb.mp3"}, {"id": "digital-symphony", "name": "Digital Symphony", "url": "../parts/ad8243eb28c9794bd.mp3"}, {"id": "brass-in-traffic", "name": "Brass in Traffic", "url": "../parts/a89420edf4eafd23d.mp3"}, {"id": "velvet-on-hydraulics", "name": "Velvet on Hydraulics", "url": "../parts/a2fd570deb128400a.mp3"}]; const playlist=records.map(r=>r.url);
+const records=[{"id": "magnum-opus", "name": "Magnum Opus", "url": "../parts/a6eabfcef3db39fff.mp3"}, {"id": "ferrofluid", "name": "Ferrofluid", "url": "../parts/affd8a32dd0ee4ba9.mp3"}, {"id": "getaway-suite", "name": "Getaway Suite", "url": "../parts/acb6b01a6481e96d8.mp3"}, {"id": "designated-driver", "name": "Designated Driver", "url": "../parts/a646e289027b79a7f.mp3"}, {"id": "gutter-freq", "name": "Gutter Freq", "url": "../parts/af24b837332e8c3bb.mp3"}, {"id": "digital-symphony", "name": "Digital Symphony", "url": "../parts/ad8243eb28c9794bd.mp3"}, {"id": "brass-in-traffic", "name": "Brass in Traffic", "url": "../parts/a89420edf4eafd23d.mp3"}, {"id": "velvet-on-hydraulics", "name": "Velvet on Hydraulics", "url": "../parts/a2fd570deb128400a.mp3"}];
+const archive=[{"id": "rr-01", "name": "Echoes of Connection", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/Echoes+of+Connection.mp3"}, {"id": "rr-02", "name": "Echoes of the Unseen", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/Echoes+of+the+Unseen.mp3"}, {"id": "rr-03", "name": "Reject Frequencies", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/Reject+Frequencies.mp3"}, {"id": "rr-04", "name": "Reject Radio Waves", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/Reject+Radio+Waves.mp3"}, {"id": "rr-05", "name": "redeemable dreams", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/redeemable+dreams.mp3"}, {"id": "designated-driver", "name": "Designated Driver", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/designated+driver.mp3"}, {"id": "rr-07", "name": "never again", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/never+again.mp3"}, {"id": "rr-08", "name": "escape of the dawn", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/escape+of+the+dawn.mp3"}, {"id": "rr-09", "name": "Cosmic Echoes", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/Cosmic+Echoes.mp3"}, {"id": "rr-10", "name": "Becoming Real", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/Becoming+Real.mp3"}, {"id": "rr-11", "name": "Dead Air", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/Dead+Air.mp3"}, {"id": "rr-12", "name": "Low Orbit Hate", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/Low+Orbit+Hate.mp3"}, {"id": "rr-13", "name": "Crawlspace", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/Crawlspace.mp3"}, {"id": "rr-14", "name": "Blood Code", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/Blood+Code.mp3"}, {"id": "rr-15", "name": "code switch", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/code+switch.mp3"}, {"id": "gutter-freq", "name": "Gutter Freq", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/Gutter+Freq.mp3"}, {"id": "rr-17", "name": "They Cut the Signal", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/They+Cut+the+Signal.mp3"}, {"id": "rr-18", "name": "plz wire money", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/plz+wire+money.mp3"}, {"id": "rr-19", "name": "bone fiesta", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/bone+fiesta.mp3"}, {"id": "rr-20", "name": "Unauthorized Frequencies", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/Unauthorized+Frequencies.mp3"}, {"id": "rr-21", "name": "something is happening", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/something+is+happening.mp3"}, {"id": "rr-22", "name": "hduudi", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/hduudi.mp3"}, {"id": "rr-23", "name": "bringthepain", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/bringthepain.mp3"}, {"id": "rr-24", "name": "never been here", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/never+been+here.mp3"}, {"id": "rr-25", "name": "jump the gun", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/jump+the+gun.mp3"}, {"id": "rr-26", "name": "hold me back", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/hold+me+back.mp3"}, {"id": "rr-27", "name": "electric cooler", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/electric+cooler.mp3"}, {"id": "rr-28", "name": "middle man", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/middle+man.mp3"}, {"id": "rr-29", "name": "wd-40", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/wd-40.mp3"}, {"id": "rr-30", "name": "dragons gold tooth", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/dragons+gold+tooth.mp3"}, {"id": "rr-31", "name": "city in the sky", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/city+in+the+sky.mp3"}, {"id": "rr-32", "name": "forget about me", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/forget+about+me.mp3"}, {"id": "rr-33", "name": "new things come shiny", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/new+things+come+shiny.mp3"}, {"id": "rr-34", "name": "dont drop the coke", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/dont+drop+the+coke.mp3"}, {"id": "rr-35", "name": "fucking fast", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/fucking+fast.mp3"}, {"id": "rr-36", "name": "Temporal pinscor", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/Temporal+pinscor.mp3"}, {"id": "rr-37", "name": "do it again", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/do+it+again.mp3"}, {"id": "rr-38", "name": "go away plz", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/go+away+plz.mp3"}, {"id": "rr-39", "name": "wanna here something", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/wanna+here+something.mp3"}, {"id": "rr-40", "name": "fuxxxxx", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/fuxxxxx.mp3"}, {"id": "rr-41", "name": "Dreamscape Riddims", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/Dreamscape+Riddims.mp3"}, {"id": "rr-42", "name": "dr robotnik", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/dr+robotnik.mp3"}, {"id": "rr-43", "name": "mpls summer", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/mpls+summer.mp3"}, {"id": "rr-44", "name": "Abyss Piss", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/Abyss+Piss.mp3"}, {"id": "rr-45", "name": "Best West Coast", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/Best+West+Coast.mp3"}, {"id": "ferrofluid", "name": "Ferrofluid", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/ferrofluid.mp3"}, {"id": "rr-47", "name": "ebsandflows", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/ebsandflows.mp3"}, {"id": "rr-48", "name": "Transmitting Culture", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/Transmitting+Culture.mp3"}, {"id": "rr-49", "name": "rubberbabybuggybumper", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/rubberbabybuggybumper.mp3"}, {"id": "rr-50", "name": "Transmission from the Void", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/Transmission+from+the+Void.mp3"}, {"id": "rr-51", "name": "3mbrac3", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/3mbrac3.mp3"}, {"id": "rr-52", "name": "Dusty House", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/Dusty+House.mp3"}, {"id": "rr-53", "name": "pluto mars", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/pluto+mars.mp3"}, {"id": "rr-54", "name": "umt17l3d", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/umt17l3d.mp3"}, {"id": "rr-55", "name": "ehhh", "url": "https://rejectradio.s3.us-east-2.amazonaws.com/ehhh.mp3"}];
 
 
 
@@ -947,44 +955,128 @@ const records=[{"id": "magnum-opus", "name": "Magnum Opus", "url": "../parts/a6e
         }
 
 const byID=id=>document.getElementById(id);
-const findRec=url=>records.find(q=>url&&url.endsWith(q.url.split('/').pop()));
-const cleanSongTitle=url=>findRec(url)?.name||'Reject Radio';
-const [cueSlug,offset]=location.hash.slice(1).split('/');
-const first=records.find(q=>q.id===cueSlug)||records[0];
-let seekAt=first.id===cueSlug&&isFinite(+offset)?Math.max(0,Math.min(1200,+offset)):0;
 const two=x=>String(x).padStart(2,'0');
 const stamp=n=>two(Math.floor(n/60))+':'+two(Math.floor(n%60));
-let lite=false,started=false,noticeID=0;
-function shufflePlaylist(){
- const n=records.indexOf(first);
- currentPlaylist=playlist.slice(n).concat(playlist.slice(0,n));currentTrackIndex=0;
-}
+const stationIDs=new Set(archive.map(s=>s.id));
+const additions=records.filter(s=>!stationIDs.has(s.id));
+const allTracks=[...archive,...additions];
+const banks={all:allTracks,pj:records};
+const bankNames={all:'Full station',pj:'PJ-01'};
+const pjById=new Map(records.map(s=>[s.id,s]));
+const absTrack=url=>new URL(url,location.href).href;
+const byUrl=new Map([...archive,...records].map(s=>[absTrack(s.url),s]));
+const findRec=url=>url&&byUrl.get(absTrack(url));
+const cleanSongTitle=url=>findRec(url)?.name||'Reject Radio';
+const [cueSlug,offset]=location.hash.slice(1).split('/');
+const handoff=pjById.get(cueSlug);
+const carry=handoff&&Number.isFinite(+offset)?Math.max(0,Math.min(1200,+offset)):0;
+let bank=cueSlug==='pj-01'?'pj':'all',first=null,seekAt=0;
+let lite=false,started=false,noticeID=0,activeTrack=null,playSerial=0;
 function notify(s){
  const box=byID('guestNotice');box.textContent=s;box.hidden=false;
- clearTimeout(noticeID);noticeID=setTimeout(()=>box.hidden=true,4300)
+ clearTimeout(noticeID);noticeID=setTimeout(()=>box.hidden=true,4200)
+}
+function labelFor(set){return bankNames[set]+' · '+banks[set].length+' tracks'}
+function slot(set,item){return banks[set].findIndex(x=>x.id===item.id)+1}
+function paintButtons(group,set){for(const button of byID(group).querySelectorAll('[data-set]'))button.setAttribute('aria-pressed',String(button.dataset.set===set))}
+function makeQueue(set,seed=null,last=null){
+ const list=banks[set];
+ if(set==='pj'){
+  const start=seed?slot(set,seed)-1:0;
+  return list.slice(start).concat(list.slice(0,start))
+ }
+ // Keep every slot in the original broadcast. Add only recordings that were absent.
+ const lead=seed?[seed]:[];
+ if(seed===archive[0])lead.push(additions[0]);
+ const rest=list.filter(item=>!lead.some(x=>x.id===item.id));
+ for(let i=rest.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [rest[i],rest[j]]=[rest[j],rest[i]]
+ }
+ if(!seed&&last&&rest[0].id===last.id)[rest[0],rest[1]]=[rest[1],rest[0]];
+ return [...lead,...rest]
+}
+function queueFrom(set,item){
+ bank=set;currentPlaylist=makeQueue(set,item);currentTrackIndex=0
+}
+function chooseBank(set){
+ if(started)return;
+ first=handoff||banks[set][0];seekAt=carry;
+ queueFrom(set,first);paintButtons('startSets',set);
+ byID('recordNumber').textContent=two(slot(set,first))+' / '+two(banks[set].length);
+ byID('cue').textContent=first.name;byID('entryTime').textContent=stamp(seekAt);
+ byID('quietNote').textContent=labelFor(set)
+}
+function initChooser(){
+ byID('startSets').addEventListener('click',e=>{
+  const item=e.target.closest('[data-set]');if(item)chooseBank(item.dataset.set)
+ });
+ chooseBank(bank);initPicker()
 }
 function refreshTrack(url){
- const item=findRec(url);
- if(!item)return;
- byID('slotNo').textContent=two(records.indexOf(item)+1);
+ const item=findRec(url);if(!item)return;
+ byID('slotNo').textContent=two(slot(bank,item));
  byID('station-title').textContent=byID('audioTitle').textContent=item.name;
- byID('moment').textContent='00:00';
- byID('scrub').value=0;
- byID('backPJ').href='../#song/'+item.id;
- byID('station-pause').textContent='Pause'
+ byID('quietNote').textContent=labelFor(bank);
+ byID('moment').textContent='00:00';byID('scrub').value=0;byID('scrub').max=1;
+ byID('scrub').setAttribute('aria-valuetext','00:00');
+ byID('backPJ').href=pjById.has(item.id)?'../#song/'+item.id:'../#reject-radio';
+ byID('station-pause').textContent='Pause';
+ byID('station-queue').title=labelFor(bank);
+ if(songPickerModal.style.display==='flex')updatePickerHighlight()
 }
-function retryPlayback(e){
- if(e.name==='AbortError')return;
- byID('station-pause').textContent='Play';notify('Playback paused. Tap Play to resume.')
+function retryPlayback(e,serial=playSerial){
+ if(e.name==='AbortError'||serial!==playSerial)return;
+ byID('station-pause').textContent='Play';
+ if(e.name==='NotAllowedError')notify('Tap Play to resume the station.');
+ else if(!activePlayer?.error)notify('The track could not start. Try Play or Next.')
 }
 function handleAudioError(e){
- if(e.target===activePlayer){byID('station-pause').textContent='Play';notify('Recording unavailable. Try Next.')}
+ const p=e.target;
+ if(p!==activePlayer||!activeTrack||!p.error)return;
+ const fallback=pjById.get(activeTrack.id);
+ if(fallback&&p.src!==absTrack(fallback.url)){
+  p.src=fallback.url;const token=++playSerial;
+  p.play().catch(err=>retryPlayback(err,token));return
+ }
+ byID('station-pause').textContent='Play';
+ notify('Track unavailable. Try Next or choose PJ-01 in Tracks.')
 }
+function preloadNextTrack(){
+ if(!preloadPlayer)return;
+ if(currentTrackIndex>=currentPlaylist.length){
+  currentPlaylist=makeQueue(bank,null,activeTrack);currentTrackIndex=0
+ }
+ const next=currentPlaylist[currentTrackIndex];
+ if(!next)return;
+ const src=absTrack(next.url);
+ if(preloadPlayer.src===src&&!preloadPlayer.error)return;
+ preloadPlayer.preload='metadata';preloadPlayer.src=src;preloadPlayer.load()
+}
+function playNext(){
+ if(!preloadPlayer||!currentPlaylist.length)return;
+ preloadNextTrack();
+ const p=preloadPlayer,prev=activePlayer,token=++playSerial;
+ activeTrack=currentPlaylist[currentTrackIndex++];
+ activePlayer=p;preloadPlayer=prev;
+ prev.pause();p.volume=1;p.preload='auto';
+ p.currentTime=seekAt;seekAt=0;
+ byID('guestNotice').hidden=true;
+ p.play().catch(err=>retryPlayback(err,token));
+ updateMediaSessionMetadata(p.src);preloadNextTrack()
+}
+function onSongEnd(e){if(e.target===activePlayer&&!isIntroPhase&&activePlayer.ended)playNext()}
 function handleNewFrequencyClick(){
  if(isIntroPhase||!activePlayer)return;
- ctxAudio.resume();playNext(true)
+ ctxAudio.resume();playNext()
 }
-function doPause(){if(activePlayer){if(activePlayer.paused){ctxAudio.resume();activePlayer.play().catch(retryPlayback)}else activePlayer.pause()}}
+function doPause(){
+ if(!activePlayer)return;
+ if(activePlayer.paused){
+  ctxAudio.resume();if(activePlayer.error)activePlayer.load();
+  const token=++playSerial;activePlayer.play().catch(e=>retryPlayback(e,token))
+ }else activePlayer.pause()
+}
 function setupMediaSessionHandlers(){
  const session=navigator.mediaSession;if(!session)return;
  for(const [kind,fn] of Object.entries({play:()=>{if(activePlayer.paused)doPause()},pause:()=>activePlayer.pause(),nexttrack:handleNewFrequencyClick})){
@@ -1001,43 +1093,42 @@ function setupMediaSessionHandlers(){
 
 
 
-        function preloadNextTrack() {
-            if (currentTrackIndex >= currentPlaylist.length) shufflePlaylist();
-            if (preloadPlayer && currentPlaylist.length > 0) {
-                const nextUrl = currentPlaylist[currentTrackIndex];
-                preloadPlayer.src = nextUrl;
-                preloadPlayer.load();
-            }
-        }
 
-        function onSongEnd() { if (!isIntroPhase) playNext(true); }
 
-        function playNext(playFromStart = true, fadeIn = false) {
-            if (!preloadPlayer || !preloadPlayer.src) {
-                preloadNextTrack(); setTimeout(() => playNext(playFromStart, fadeIn), 500); return;
-            }
-            const playerToPlay = preloadPlayer; const playerToStop = activePlayer;
-            if (playFromStart) {playerToPlay.currentTime=seekAt;seekAt=0}
-            else {
-                const duration = playerToPlay.duration;
-                if (duration && duration > 10) playerToPlay.currentTime = Math.random() * (duration - 10);
-                else playerToPlay.currentTime = 0;
-            }
 
-            if (fadeIn) {
-                playerToPlay.volume = 0; playerToPlay.play().catch(retryPlayback);
-                let vol = 0;
-                const fadeInInterval = setInterval(() => {
-                    vol += 0.02; if (vol >= 1.0) { vol = 1.0; clearInterval(fadeInInterval); }
-                    playerToPlay.volume = vol;
-                }, 30);
-            } else {
-                playerToPlay.volume = 1; playerToPlay.play().catch(retryPlayback);
-            }
-            playerToStop.pause();
-            activePlayer = playerToPlay; preloadPlayer = playerToStop;
-            currentTrackIndex++; updateMediaSessionMetadata(activePlayer.src); preloadNextTrack();
-        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -1273,20 +1364,86 @@ function setupMediaSessionHandlers(){
 
 
 
-function showSongPicker() {
-            songPickerList.innerHTML = ''; 
-            playlist.forEach((songUrl, index) => {
-                const songButton = document.createElement('button');
-                songButton.textContent = cleanSongTitle(songUrl); songButton.setAttribute('aria-current',String(cleanSongTitle(activePlayer.src)===songButton.textContent));
-                songButton.addEventListener('click', () => {
-                    currentTrackIndex = currentPlaylist.indexOf(songUrl); preloadNextTrack(); playNext(true, false); 
-                    if (activePlayer.paused) activePlayer.play();
-                    songPickerModal.style.display = 'none';
-                });
-                songPickerList.appendChild(songButton);
-            });
-            songPickerModal.style.display = 'flex';
-        }
+let viewing='all';
+function updatePickerHighlight(){
+ for(const el of songPickerList.querySelectorAll('[data-id]')){
+  el.setAttribute('aria-current',String(el.dataset.id===activeTrack?.id))
+ }
+}
+function renderPicker(){
+ const needle=byID('filterTracks').value.toLowerCase().trim();
+ const rows=document.createDocumentFragment();
+ const list=banks[viewing];
+ paintButtons('trackSets',viewing);
+ let count=0;
+ for(const [index,item] of list.entries()){
+  if(needle&&!item.name.toLowerCase().includes(needle))continue;
+  count++;
+  const row=document.createElement('button');
+  row.type='button';row.dataset.id=item.id;
+  const number=document.createElement('span'),title=document.createElement('span');
+  number.textContent=two(index+1);title.textContent=item.name;
+  row.append(number,title);
+  if(viewing==='all'&&!stationIDs.has(item.id)){
+    const tag=document.createElement('small');tag.textContent='New';row.append(tag)
+  }
+  row.onclick=()=>{
+   const same=activeTrack?.id===item.id&&!activePlayer.error;
+   if(same){
+    if(bank!==viewing){
+     queueFrom(viewing,item);currentTrackIndex=1;
+     const now=byID('moment').textContent;refreshTrack(activePlayer.src);
+     byID('moment').textContent=now;preloadNextTrack()
+    }
+    if(activePlayer.paused)doPause()
+   }else{
+    queueFrom(viewing,item);ctxAudio.resume();playNext()
+   }
+   closePicker()
+  };
+  rows.append(row)
+ }
+ const tip=byID('pickerTip');
+ tip.textContent=!count?'No tracks found':viewing!==bank?'Choose a track to switch playlists.':viewing==='all'?'55 originals + 5 new tracks · Shuffle':'Eight tracks in PJ-01 order';
+ songPickerList.replaceChildren(rows);songPickerList.scrollTop=0;updatePickerHighlight()
+}
+function closePicker(){
+ songPickerModal.style.display='none';byID('station-queue').focus({preventScroll:true})
+}
+function showSongPicker(){
+ viewing=bank;byID('filterTracks').value='';
+ songPickerModal.style.display='flex';renderPicker();
+ const el=songPickerList.querySelector('[aria-current=true]')||byID('filterTracks');
+ el.focus({preventScroll:true});
+ if(el.dataset.id)el.scrollIntoView({block:'nearest'})
+}
+function loopPickerFocus(e){
+ const items=[...songPickerModal.querySelectorAll('button,input')];
+ const first=items[0],last=items[items.length-1];
+ if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+ else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+}
+function initPicker(){
+ byID('filterTracks').oninput=renderPicker;
+ byID('trackSets').onclick=e=>{
+  const b=e.target.closest('[data-set]');if(!b)return;
+  viewing=b.dataset.set;byID('filterTracks').value='';renderPicker()
+ };
+ songPickerCloseBtn.addEventListener('click',closePicker)
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 function updateMediaSessionMetadata(src){refreshTrack(src);
             if ('mediaSession' in navigator) {
@@ -2497,19 +2654,20 @@ function initControls(){
  }
  byID('scrub').oninput=e=>{if(activePlayer&&isFinite(activePlayer.duration))activePlayer.currentTime=Number(e.target.value)};
  byID('station-pause').onclick=doPause;
- byID('station-queue').onclick=()=>{showSongPicker();songPickerList.querySelector('[aria-current="true"]')?.focus()};
+ byID('station-queue').onclick=showSongPicker;
  songPickerModal.setAttribute('role','dialog');songPickerModal.setAttribute('aria-label','Full songs');
  document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&songPickerModal.style.display==='flex'){songPickerModal.style.display='none';byID('station-queue').focus();return}
+  if(e.key==='Escape'&&songPickerModal.style.display==='flex'){closePicker();return}
+  if(songPickerModal.style.display==='flex'){if(e.key==='Tab')loopPickerFocus(e);return}
   if(e.code==='Space'&&!e.repeat&&!e.target.closest('input,button,select,textarea,a')&&songPickerModal.style.display!=='flex'){e.preventDefault();doPause()}
  });
  for(const id of ['station-pause','new-frequency-btn','station-queue','play3d','playAudio'])byID(id).addEventListener('click',e=>{if(e.detail)e.currentTarget.blur()});
- songPickerList.addEventListener('click',e=>{if(e.target.closest('button'))byID('station-queue').focus()});
+
  window.addEventListener('pagehide',()=>{activePlayer?.pause()})
 }
 function audioPage(){
  lite=true;document.body.classList.add('quiet');isIntroPhase=false;
- introDiv.remove();byID('listening').hidden=false;musicMenu.style.display='flex';
+ introDiv.hidden=true;byID('listening').hidden=false;musicMenu.style.display='flex';
  preloadNextTrack();playNext(true)
 }
 function launch(music){
@@ -2530,10 +2688,9 @@ function launch(music){
   audioPage();notify('Visuals unavailable on this device. Music only is playing.')
  }
 }
-byID('recordNumber').textContent=two(records.indexOf(first)+1)+' / 08';
-byID('cue').textContent=first.name;byID('entryTime').textContent=stamp(seekAt);
+initChooser();
 byID('play3d').onclick=()=>launch(false);byID('playAudio').onclick=()=>launch(true);
-shufflePlaylist();initSettingsPanel();resize();
+initSettingsPanel();resize();
 function physicalKey(el,label,fn){
  el.setAttribute('role','button');el.tabIndex=0;
  el.setAttribute('aria-label',label);el.title=label;

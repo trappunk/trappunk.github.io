@@ -122,3 +122,45 @@ body.quiet :is(#vis,#onAir,#signal-lost-overlay,#title,#targeting-system,#score-
 #air-panel{width:90vw;padding:6px 0}.gate{padding:12px 0}.reg,.from{padding:5px 0;font-size:10px}.kicker{font-size:10px}#rrname{font-size:10vh;margin:.12em 0}#context{font-size:13px;max-width:48ch;margin:0 0 .7em}.start-actions button{font-size:13px;padding:10px 14px}#listening h1{font-size:30px}
 }
 @media(prefers-reduced-motion:reduce){.scan{animation:none}}
+
+/* Station and PJ-01 share one set of playback controls. */
+.collections{display:flex;align-items:stretch;gap:4px;border-radius:9px;border:1px solid var(--edge);background:#07110c;padding:4px;box-sizing:border-box}
+#startSets{margin:0 0 12px;width:min(100%,333px)}
+#startSets button,#trackSets button{border:1px solid transparent;border-radius:5px;flex:1 0 auto;background:none;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 9px;font:600 14px/1.2 -apple-system,Arial,sans-serif;color:#b4cbbd;cursor:pointer}
+#startSets button[aria-pressed="true"],#trackSets button[aria-pressed="true"]{color:#ddffca;border-color:#8fe39369;background:#213926}
+#startSets button:hover,#trackSets button:hover{color:#ebffd8;background:#203428}
+.collections button span{font:500 12px/1 var(--font);color:var(--g);opacity:.95}
+#startSets+.start-actions{width:min(100%,333px)}
+#startSets+.start-actions button{flex:1 0 auto}
+#song-picker-modal{height:min(680px,87dvh);max-height:calc(100dvh - 26px);gap:10px;padding:14px;background:#06120afc;overflow:hidden}
+#trackSets{flex:none;width:100%}
+#filterTracks{font:400 16px -apple-system,Arial,sans-serif;background:#050e08;padding:10px 13px;border:1px solid #6398668a;border-radius:6px;flex:none;height:42px;box-sizing:border-box;width:100%;line-height:1.15;color:#f2ffee;color-scheme:dark}
+#filterTracks::placeholder{color:#a6bdac}
+#pickerTip{font:12px/1.3 var(--font);letter-spacing:0;color:#bde7ae;text-align:center;padding-block:1px}
+#song-picker-list{flex:1 1 auto;min-height:0;max-height:none;scrollbar-color:#8acd8a #0b190e;overscroll-behavior:contain;gap:4px;padding:2px}
+#song-picker-list button{flex:none;display:flex;align-items:center;gap:12px;font-weight:550;padding:12px;min-height:44px}
+#song-picker-list button span:first-child,#song-picker-list button small{flex:none;font:12px var(--font);opacity:.72}
+#song-picker-list button span:nth-child(2){overflow-wrap:anywhere}
+#song-picker-list button small{margin-left:auto;font-size:10px;text-transform:uppercase;border:1px solid currentColor;border-radius:4px;padding:2px 4px}
+#song-picker-close-btn{flex:none}
+#controls #station-queue:focus{background:#142b19;color:var(--g)}
+@media(max-width:420px){
+ #startSets button,#trackSets button{padding:10px 6px;gap:6px;font-size:13px}
+ #startSets+.start-actions button{padding:13px 7px;font-size:13px}
+ #startSets+.start-actions button:first-child b{margin-right:4px}
+ #song-picker-modal{padding:11px;gap:8px}
+ #pickerTip{font-size:11px}
+}
+@media(max-height:680px) and (orientation:portrait){
+ .gate{padding:21px 0}#rrname{margin:.36em 0}.scope{top:60px}
+ #air-panel{padding:12px 0}#context{margin-bottom:14px}
+ .reg,.from{padding:10px 0}.from{gap:7px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #startSets{margin-bottom:6px;padding:2px}
+ #startSets button{padding:6px 10px;font-size:12px}
+ #song-picker-modal{height:calc(100dvh - 20px);padding:8px;gap:6px}
+ #trackSets button,#song-picker-close-btn{padding:5px 10px;font-size:13px}
+ #song-picker-modal #song-picker-close-btn,#filterTracks{min-height:31px;height:31px}
+ #pickerTip{font-size:11px}
+}
