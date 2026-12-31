@@ -4150,7 +4150,16 @@ body:has(#pjDock){padding:14px max(6px,1.5vw) 22px;align-items:safe center}
 
  #pjControls #pjTop #pjRight button#pjSet{width:auto;color:#ffbc88}
  @container liveface (max-width:460px){#pjRight #pjSet span{display:none}}
- </style></head>
+ </style><style>#guestRadio{display:none}
+#desk[data-page="1"] #guestRadio{pointer-events:auto;display:inline-flex;align-items:center;gap:.5em;font:650 clamp(11px,1.83cqw,14px)/1 Archivo,sans-serif;letter-spacing:.012em;text-transform:none;color:#ffd3b9!important;background:linear-gradient(#361e18cc,#221314d9);text-decoration:none;white-space:nowrap;position:relative;z-index:4;box-shadow:0 0 0 1px #fd9d68aa,0 2px 6px #03030699,inset 0 1px #ffc7a321;padding:.43em .76em .46em;border-radius:6px;margin:-.42em 0;cursor:pointer;touch-action:manipulation}
+#desk[data-page="1"] #guestRadio:before{content:"";position:absolute;inset:-6px -2px}
+#desk[data-page="1"] #guestRadio:is(:hover,:focus-visible){background:#ffac7e;color:#211309!important;outline:2px solid #ffddbd;outline-offset:1px}
+#desk[data-page="1"] #guestRadio svg{width:1em;height:1em;display:block}
+#desk[data-page="1"] #guestRadio+#category{display:none}
+#desk[data-page="1"] .eyebrow{pointer-events:auto}
+#desk[data-page="1"] #screen.enlarged #guestRadio{font-size:13px}
+@media(max-width:620px){#desk[data-page="1"] #guestRadio{font-size:12px}}
+</style></head>
 <body>
 <noscript><div style="padding:2em;color:white;background:#141518;font:18px/1.6 system-ui">PJ–01 is Phillip Jones’s playable audio portfolio. Turn on JavaScript to play the station and synthesizer or <a style="color:#ffad71" href="parts/a032e2dcfd69919a9.pdf">read the résumé (PDF)</a>.</div></noscript>
 <a class="skip" href="#transport">Skip to mixer</a>
@@ -4180,7 +4189,7 @@ body:has(#pjDock){padding:14px max(6px,1.5vw) 22px;align-items:safe center}
 <div class="horizon" id="horizon"></div>
 <canvas id="vista" aria-hidden="true"></canvas>
 <div class="screen-copy">
-<div class="eyebrow"><span class="diode"></span><span id="screenNo">01</span><i></i><span id="category">Flagship project</span></div>
+<div class="eyebrow"><span class="diode"></span><span id="screenNo">01</span><i></i><a id="guestRadio" href="./radio/" title="Open the original Reject Radio player" aria-label="Original radio, open the full Reject Radio player">Original radio <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M4 12L12 4M4 4h8v8"/></svg></a><span id="category">Flagship project</span></div>
 <h2 id="project">Reject Radio</h2>
 <p id="line">I built a radio station you can play.</p>
 <div class="screen-actions"><button id="recordDoor" aria-label="Full songs" aria-haspopup="dialog" title="Full songs · U" hidden><i data-icon="vinyl"></i><span>Full songs</span></button><button id="act" class="bright"><i data-icon="game"></i>Play along</button><button id="details" title="Project info"><span>Project info</span><i data-icon="upRight"></i></button></div>
@@ -5414,7 +5423,7 @@ const projects=[
  body:['I make records as Tennis Rodman. I started Reject Radio with a simple question. What could a listener do inside a record while it plays? With Gemini, I built an early player in the browser. The station grew into a world with its own stories, music and games.',
  'In the original station a bass hit can break a shape apart. Here, I used accents in each recording to map a flight path. I mapped the beat separately so you can drum along while you fly. Tap Space in time, catch gold to charge the ship and fire with J. You can leave the game and the record keeps playing.'],
  demo:'Choose Full songs to listen from beginning to end. The 56-second mix gives you four estimated stems. The complete songs use four frequency bands. Switch to Neural Player, Reactor or AETHER to hear the same record through another instrument.',
- links:[['Original station',station]]},
+ links:[['Play as guest',location.protocol==='file:'?'https://trappunk.github.io/pj-01/radio/':'./radio/'],['Live Netlify build','https://thriving-madeleine-df4bd3.netlify.app/'],['Reject Radio archive',station]]},
 {slug:'neural-player',name:'Neural Player',icon:'pulse',category:'Sound + AI safeguards',desc:'My phone player turns bass into motion and treble into liquid metal.',action:'Randomize',button:'dice',goal:'Randomize, then turn the surface',tag:'Touch the surface',
  note:'Can you see the beat with the sound off?',
  body:['I wanted to tell a kick from a hi-hat just by looking at my phone. I built Neural Player around a library of remixes I made with AI music tools.',
@@ -10935,6 +10944,17 @@ function showRecords(){
  $('close').focus({preventScroll:true})
 }
 function initRecords(){
+ const guestLink=$('guestRadio');
+const guestHome=location.protocol==='file:'?baseSite+'radio/':'./radio/';
+guestLink.setAttribute('href',guestHome);
+guestLink.addEventListener('click',e=>{
+  if(e.defaultPrevented)return;
+  guestLink.setAttribute('href',guestHome+(fullSides.includes(session)?'#'+session+'/'+Math.max(0,at()).toFixed(2):''));
+  if(playing||pending)pause()
+});
+guestLink.addEventListener('pointerdown',e=>e.stopPropagation());
+guestLink.addEventListener('click',e=>e.stopPropagation());
+
  $('recordDoor').onclick=showRecords;
  if(inReview)$('share').title='Private listening edition • full tracks stay on this Mac';
  const side=recordPath();

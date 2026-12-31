@@ -1,0 +1,2566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, noarchive">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,"><title>Reject Radio · Mission Select — Tennis Rodman</title>
+<script src="engine.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <style>
+        :root {
+            --onair-rotate-x: 0deg;
+            --onair-rotate-y: 0deg;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { background: #000; color: #00ff00; overflow: hidden; font-family: sans-serif; }
+
+        /* UI Elements - Initially Hidden */
+        #vis, #targeting-system, #mini-cube-canvas, #stereoscopic-bars-canvas, #detailed-spectrum-canvas, #title, #onAir, #drop-shape-btn, #ticker, #signal-meter, #status-messages, #hacker-ticker-text,
+        .dashboard-data, #cube-data, #bottom-radar-canvas, #score-counter, #music-menu, #user-profile, #vote-controls-container {
+            display: none; 
+            opacity: 0;
+        }
+
+        #onAir {
+            position: absolute; top: 1rem; left: 1rem; font: 700 1rem Orbitron, sans-serif;
+            border: 2px solid #f0f; border-radius: .25rem; padding: .35rem .75rem; color: #f0f;
+            text-shadow: 0 0 5px #f0f; animation: flickerAnimation 1s infinite;
+            z-index: 7; 
+            transform: perspective(800px) rotateX(var(--onair-rotate-x)) rotateY(var(--onair-rotate-y));
+            transition: transform 0.1s ease, opacity 0.5s ease-in;
+            will-change: transform, opacity;
+            cursor: pointer; 
+        }
+        @keyframes flickerAnimation { 0%, 100% { opacity: 1 } 50% { opacity: .6 } }
+
+        #drop-shape-btn { 
+            font: 700 0.8rem Orbitron, sans-serif;
+            background-color: rgba(0, 50, 0, 0.7);
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            z-index: 7;
+            transition: opacity 0.5s ease-in;
+            position: absolute;
+            top: calc(1rem + 40px + 10px); 
+            left: 1rem;
+        }
+        #drop-shape-btn:hover { background-color: #00ff00; color: #000; }
+
+
+        #ticker {
+            position: absolute; bottom: .5rem; left: 0; width: 100%;
+            font: 12px/1.2 "Courier New", monospace; color: #0ff; z-index: 6;
+            overflow: hidden; white-space: nowrap;
+            transition: opacity 0.5s ease-in;
+        }
+        @keyframes tickerMove { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+        #ticker.moving { animation: tickerMove 15s linear infinite; }
+
+        #title {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2rem, 12vw, 4.5rem);
+            color: #00ff00;
+            white-space: nowrap;
+            text-shadow: 1px 0 red, -1px 0 cyan, 0 1px blue, 0 -1px lime, 0 0 10px #00ff00, 0 0 20px #00ff00;
+            z-index: 6; pointer-events: none;
+            filter: contrast(1.5) brightness(1.2);
+            animation: aberrationShift 0.35s infinite alternate ease-in-out, glitchFlicker 0.2s infinite steps(2);
+            transition: opacity 0.5s ease-in, text-shadow 0.1s linear, color 0.1s linear, transform 0.1s linear;
+        }
+        @media (max-height: 500px) and (orientation: landscape) { #title { font-size: clamp(1.5rem, 10vh, 3rem); } }
+
+        @keyframes aberrationShift {
+            0% { text-shadow: 1px 0 red, -1px 0 cyan, 0 1px blue, 0 -1px lime, 0 0 10px #00ff00, 0 0 20px #00ff00; }
+            100% { text-shadow: 2px 1px red, -2px -1px cyan, 1px 2px blue, -1px -2px lime, 0 0 15px #00ff00, 0 0 25px #00ff00; }
+        }
+        @keyframes glitchFlicker {
+            0% { opacity: 1; transform: translate(-50%, -50%) translateX(0) skewX(0deg); }
+            50% { opacity: 0.85; transform: translate(-50%, -50%) translateX(-1px) skewX(1deg); }
+            100% { opacity: 1; transform: translate(-50%, -50%) translateX(0) skewX(0deg); }
+        }
+
+        canvas#vis { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; background-color: #000; cursor: crosshair; 
+        }
+        #targeting-system { 
+            position: fixed; top: 60px; right: 20px; width: 150px; height: 150px; z-index: 3; pointer-events: none;
+            transition: opacity 0.5s ease-in; border: 1px solid rgba(0, 255, 255, 0.4); background: rgba(0, 20, 20, 0.3); display: none; flex-direction: column;
+        }
+         #targeting-canvas { width: 100%; height: calc(100% - 20px); }
+         #target-name {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 20px; line-height: 20px; text-align: center;
+            font-family: "Courier New", monospace; font-size: 10px; color: #0ff; text-shadow: 0 0 4px #0ff;
+            border-top: 1px solid rgba(0, 255, 255, 0.4); pointer-events: all; cursor: pointer;
+         }
+         canvas#mini-cube-canvas { 
+            position: fixed; top: 60px; right: 20px; width: 150px; height: 150px; z-index: 3; pointer-events: none;
+            background-color: transparent; transition: opacity 0.5s ease-in;
+        }
+        canvas#stereoscopic-bars-canvas { 
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%); width: 400px; height: 60px; z-index: 3;
+            pointer-events: all; cursor: pointer; transition: opacity 0.5s ease-in;
+        }
+        #detailed-spectrum-canvas { 
+            position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%); width: 60%; height: 80px; z-index: 3;
+            pointer-events: none; transition: opacity 0.5s ease-in; 
+        }
+
+        /* Dashboard Data Styles */
+        .dashboard-data {
+            position: fixed; font-family: "Courier New", monospace; font-size: 9px; color: rgba(0, 255, 0, 0.7);
+            text-shadow: 0 0 2px rgba(0,255,0,0.5); pointer-events: none; z-index: 4; transition: opacity 0.5s ease-in;
+        }
+        #spectrum-data-top { top: 85px; left: 50%; transform: translateX(-50%); text-align: center; }
+        #spectrum-data-bottom { bottom: 65px; right: 1rem; text-align: right; max-width: 150px; }
+         #cube-data {
+            position: fixed; top: calc(60px + 150px + 5px); right: 20px; text-align: right; font-family: "Courier New", monospace;
+            font-size: 9px; color: rgba(0, 255, 255, 0.7); text-shadow: 0 0 2px rgba(0, 255, 255, 0.5); pointer-events: none; z-index: 4; transition: opacity 0.5s ease-in;
+         }
+        #bottom-radar-canvas {
+            position: fixed; bottom: calc(65px + 20px); right: 1rem; width: 80px; height: 80px; pointer-events: all; z-index: 8;
+            transition: opacity 0.5s ease-in; border-radius: 50%; box-shadow: 0 0 10px rgba(0, 255, 0, 0.3); cursor: pointer;
+        }
+        #score-counter {
+            position: absolute; top: calc(1rem + 40px + 10px + 40px); left: 1rem; font: 700 0.8rem "Courier New", monospace;
+            color: #00ff00; text-shadow: 0 0 5px #00ff00; z-index: 7; transition: opacity 0.5s ease-in;
+        }
+        
+        #user-profile {
+            position: absolute; top: calc(1rem + 40px + 10px + 40px + 25px); left: 1rem; display: flex; flex-direction: column;
+            align-items: flex-start; gap: 5px; z-index: 7; transition: opacity 0.5s ease-in; color: #00ff00; font-family: "Courier New", monospace; cursor: pointer;
+        }
+
+        #music-menu {
+            position: fixed; bottom: calc(3rem + 40px); left: 1rem; background: transparent; border: none; padding: 0; z-index: 10;
+            display: none; flex-direction: row; gap: 8px;
+        }
+        #music-menu button {
+            background-color: rgba(0, 50, 0, 0.7); border: 1px solid #00ff00; color: #00ff00; padding: 6px 8px; border-radius: 3px;
+            cursor: pointer; font-family: 'Orbitron', sans-serif; font-size: 10px; text-align: center; line-height: 1;
+        }
+        #music-menu button:hover { background-color: #00ff00; color: #000; }
+
+        #vote-controls-container {
+            position: fixed; bottom: 3rem; left: 1rem; z-index: 7; display: none; opacity: 0; transition: opacity 0.5s ease-in;
+            display: flex; gap: 8px;
+        }
+        #vote-controls-container button {
+            background-color: rgba(0, 50, 0, 0.7); border: 1px solid #00ff00; color: #00ff00; padding: 8px 12px; border-radius: 3px;
+            cursor: pointer; font-size: 16px; line-height: 1;
+        }
+        #vote-controls-container button:hover { background-color: #00ff00; color: #000; }
+
+         #glitch-text-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 99; overflow: hidden;
+        }
+        .glitch-text {
+            position: absolute; font-family: "Courier New", monospace; font-size: 24px; font-weight: bold; color: #00ff00;
+            text-shadow: 0 0 5px #00ff00, 0 0 15px #00ff00; transform: translate(-50%, -50%); transition: opacity 0.5s ease-out;
+            animation: glitchTextFlicker 0.1s infinite alternate;
+        }
+        @keyframes glitchTextFlicker { 0% { opacity: 1; } 100% { opacity: 0.6; } }
+
+        /* Hologram Tracking PIP Video */
+        .tracking-pip {
+            position: fixed !important;
+            bottom: 20px;
+            right: 20px;
+            width: 140px !important;
+            height: 105px !important;
+            border: 1px solid rgba(0,255,255,0.4) !important;
+            border-radius: 8px;
+            transform: scaleX(-1);
+            z-index: 50;
+            object-fit: cover;
+            opacity: 0.6;
+            pointer-events: none;
+            display: block !important;
+            box-shadow: 0 0 15px rgba(0,255,255,0.2);
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        #intro-content.hidden { display: none; }
+        @keyframes introContainerJitter { 0%, 100% { transform: translate(0, 0) skew(0); } 25% { transform: translate(-2px, 1px) skew(-0.2deg, 0.1deg); } 50% { transform: translate(1px, -1px) skew(0.1deg, -0.1deg); } 75% { transform: translate(2px, 2px) skew(0.3deg, 0.2deg); } }
+        #intro.intro-glitching { animation: introContainerJitter 0.1s infinite steps(3, end); }
+        .cursor { display: inline-block; width: 10px; height: 1em; background: #00ff00; animation: blink 1s step-start infinite; margin-left: 2px; vertical-align: bottom; }
+        @keyframes blink { 50% { background: transparent } }
+        
+        /* Signal Meter */
+        #signal-meter { position: absolute; top: 1rem; right: 1rem; display: none; align-items: flex-end; gap: 0.25rem; z-index: 6; height: 2.5rem; }
+        #signal-meter .signal-bar { width: 0.5rem; height: 0; background-color: #333; border-radius: 0.15rem; transition: height 0.1s ease, background-color 0.3s ease; }
+        #signal-meter .signal-bar.active { background-color: #00ff00; }
+        #signal-meter .signal-bar.level-1 { height: 0.5rem; } #signal-meter .signal-bar.level-2 { height: 1rem; } #signal-meter .signal-bar.level-3 { height: 1.5rem; } #signal-meter .signal-bar.level-4 { height: 2rem; } #signal-meter .signal-bar.level-5 { height: 2.5rem; background-color: red; }
+
+        /* Status Messages & Tickers */
+        #status-messages {
+            position: fixed; bottom: 6rem; left: 1rem; font-family: "Courier New", monospace; font-size: 10px; color: #ff00ff;
+            text-shadow: 0 0 3px #ff00ff; z-index: 6; opacity: 0; transition: opacity 0.5s ease-in-out; pointer-events: none; max-width: 200px;
+        }
+        #status-messages.visible { opacity: 0.8; }
+        #hacker-ticker-text {
+            position: fixed; bottom: 30px; left: 10px; right: 10px; height: 20px; font-family: "Courier New", monospace;
+            font-size: 12px; color: #00ff00; text-shadow: 0 0 3px #00ff00; background-color: rgba(0,10,0,0.5); padding: 2px 5px;
+            border-top: 1px solid rgba(0,255,0,0.3); z-index: 6; overflow: hidden; white-space: nowrap; display: none; opacity: 0; transition: opacity 0.5s ease-in;
+        }
+
+        /* Settings Panel */
+        #settings-panel {
+            position: fixed; top: 0; left: 0; width: 300px; max-height: 100vh; overflow-y: auto; background-color: rgba(0, 20, 0, 0.9);
+            border-right: 2px solid #00ff00; box-shadow: 5px 0 15px rgba(0, 255, 0, 0.2); padding: 20px; z-index: 100;
+            transform: translateX(-100%); transition: transform 0.3s ease-in-out; font-family: "Courier New", monospace; font-size: 12px;
+        }
+        #settings-panel.visible { transform: translateX(0); }
+        #settings-panel h3 { color: #00ff00; text-shadow: 0 0 5px #00ff00; margin-top: 15px; margin-bottom: 10px; border-bottom: 1px solid rgba(0,255,0,0.3); padding-bottom: 5px; }
+        #settings-panel label { display: block; margin-bottom: 3px; color: #aaa; }
+        #settings-panel input[type="range"], #settings-panel input[type="number"], #settings-panel input[type="checkbox"] {
+            width: calc(100% - 45px); margin-bottom: 10px; background-color: rgba(0,0,0,0.5); border: 1px solid #00ff00; color: #00ff00;
+            padding: 3px 5px; border-radius: 3px; vertical-align: middle;
+        }
+        #settings-panel input[type="checkbox"] { width: auto; margin-right: 5px; }
+        #settings-panel input[type="range"] { accent-color: #00ff00; }
+        
+        /* Special style for the mission slider */
+        #mission-profile-slider { width: 100%; margin-bottom: 5px; }
+        #mission-profile-label { color: #00ff00; font-weight: bold; display: block; text-align: center; margin-bottom: 15px; text-shadow: 0 0 5px #00ff00; }
+
+        #settings-panel .setting-value { display: inline-block; min-width: 35px; text-align: right; color: #fff; margin-left: 5px; vertical-align: middle; }
+        #settings-panel button {
+            background-color: rgba(0, 50, 0, 0.8); border: 1px solid #00ff00; color: #00ff00; padding: 8px 15px; border-radius: 3px;
+            cursor: pointer; display: block; width: 100%; margin-top: 20px; text-shadow: 0 0 3px #00ff00;
+        }
+        #settings-panel button:hover { background-color: #00ff00; color: #000; text-shadow: none; }
+        .settings-group { margin-bottom: 15px; }
+        .settings-group label { display: flex; align-items: center; margin-bottom: 8px; }
+
+        /* Modals */
+        #song-picker-modal {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80%; max-width: 500px; max-height: 70vh;
+            background: rgba(0, 20, 0, 0.95); border: 2px solid #00ff00; box-shadow: 0 0 25px rgba(0, 255, 0, 0.3); z-index: 101;
+            display: none; flex-direction: column; padding: 15px; border-radius: 5px;
+        }
+        #song-picker-list { overflow-y: auto; flex-grow: 1; }
+        #song-picker-list button {
+            display: block; width: 100%; text-align: left; background-color: transparent; border: none; border-bottom: 1px solid rgba(0, 255, 0, 0.2);
+            color: #00ff00; padding: 10px 5px; font-family: "Courier New", monospace; font-size: 12px; cursor: pointer;
+        }
+        #song-picker-list button:hover { background-color: rgba(0, 255, 0, 0.2); }
+        #song-picker-close-btn { background-color: rgba(0, 50, 0, 0.8); border: 1px solid #00ff00; color: #00ff00; padding: 8px; margin-top: 15px; cursor: pointer; font-family: 'Orbitron', sans-serif; }
+        #song-picker-close-btn:hover { background-color: #00ff00; color: #000; }
+
+        #user-menu-modal {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80%; max-width: 350px; background: rgba(0, 20, 0, 0.95);
+            border: 2px solid #00ff00; box-shadow: 0 0 25px rgba(0, 255, 0, 0.3); z-index: 101; display: none; padding: 20px; border-radius: 5px;
+            font-family: "Courier New", monospace; color: #00ff00; text-shadow: 0 0 3px #00ff00;
+        }
+        #user-menu-modal h3 { text-align: center; margin-bottom: 20px; font-family: 'Orbitron', sans-serif; text-shadow: 0 0 5px #00ff00; }
+        #user-menu-close-btn { position: absolute; top: 5px; right: 10px; background: none; border: none; color: #00ff00; font-size: 24px; cursor: pointer; text-shadow: 0 0 5px #00ff00; }
+        #user-menu-close-btn:hover { color: #fff; }
+        .user-menu-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; background: rgba(0,0,0,0.3); padding: 8px; border-left: 2px solid #00ff00; }
+        .user-menu-item .label { color: #aaa; flex-shrink: 0; }
+        .user-menu-item .value { font-weight: bold; word-break: break-all; text-align: right; padding-left: 10px; }
+        .user-menu-button { display: block; width: 100%; padding: 10px; margin-top: 20px; background: #003300; border: 1px solid #00ff00; color: #00ff00; text-align: center; text-decoration: none; font-family: 'Orbitron', sans-serif; transition: background 0.2s, color 0.2s; }
+        .user-menu-button:hover { background: #00ff00; color: #000; text-shadow: none; }
+
+        #signal-lost-overlay {
+            position: fixed; inset: 0; background-color: rgba(0, 0, 0, 0.9); z-index: 102; display: none; justify-content: center; align-items: center;
+            font-family: 'Orbitron', sans-serif; color: #ff0000; text-shadow: 0 0 10px #ff0000;
+        }
+        #signal-lost-box { border: 2px solid #ff0000; padding: 2rem 3rem; text-align: center; background-color: rgba(30,0,0,0.8); box-shadow: 0 0 20px rgba(255,0,0,0.4); }
+        #signal-lost-box h3 { font-size: 2rem; margin-bottom: 1.5rem; }
+        #reconnect-btn { background: #550000; border: 1px solid #ff0000; color: #ff0000; padding: 10px 20px; font-family: 'Orbitron', sans-serif; font-size: 1rem; cursor: pointer; transition: background 0.2s, color 0.2s; }
+        #reconnect-btn:hover { background: #ff0000; color: #000; text-shadow: none; }
+
+    </style>
+<link href="guest.css" rel="stylesheet"></head>
+<body>
+
+
+    <div id="glitch-text-container"></div>
+    <canvas id="vis"></canvas>
+    <div id="targeting-system">
+        <canvas id="targeting-canvas"></canvas>
+        <div id="target-name">NO TARGET</div>
+    </div>
+    <canvas id="mini-cube-canvas"></canvas>
+    <canvas id="stereoscopic-bars-canvas"></canvas> 
+    <canvas id="detailed-spectrum-canvas"></canvas> 
+    <canvas id="bottom-radar-canvas"></canvas>
+    <!-- CRT now handled by WebGL shader -->
+    <div id="title">REJECT RADIO</div>
+    <div id="onAir">ON AIR</div>
+    <button id="drop-shape-btn">DROP NEW SHAPE</button> 
+    <div id="score-counter"></div>
+    <div id="user-profile">
+        <div id="user-profile-pic-container">
+            <canvas id="user-profile-pic" width="80" height="60"></canvas>
+            <div id="user-placeholder-pic" style="display: none;">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12,12A5,5,0,0,0,7,7a5,5,0,0,0,5,5ZM12,4a3,3,0,1,1-3,3A3,3,0,0,1,12,4Zm0,10c-2.67,0-8,1.34-8,4v2H20V18C20,15.34,14.67,14,12,14Z"/></svg>
+            </div>
+        </div>
+        <div id="username-display">AGENT</div>
+    </div>
+    
+    <div id="spectrum-data-top" class="dashboard-data"></div>
+    <div id="spectrum-data-bottom" class="dashboard-data"></div>
+    <div id="cube-data"></div>
+    <div id="music-menu">
+<div id="rrPlaying"><span id="slotNo"></span><span id="station-title" aria-live="polite"></span><span id="moment"></span></div>
+<div id="controls"><button id="station-pause" type="button">Pause</button><button id="new-frequency-btn" type="button">Next</button><button id="station-queue" type="button" aria-haspopup="dialog">Tracks</button></div>
+<input id="scrub" type="range" value="0" step=".1" min="0" max="1" aria-label="Seek in track">
+    </div>
+
+    <div id="vote-controls-container">
+        <button id="upvote-btn">👍</button>
+        <button id="downvote-btn">👎</button>
+    </div>
+
+    <div id="song-picker-modal">
+        <div id="song-picker-list"></div>
+        <button id="song-picker-close-btn">CLOSE</button>
+    </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <div id="signal-meter">
+        <div class="signal-bar"></div> <div class="signal-bar"></div> <div class="signal-bar"></div>
+        <div class="signal-bar"></div> <div class="signal-bar"></div>
+        <div class="signal-bar"></div> <div class="signal-bar"></div>
+    </div>
+    <div id="ticker">This is the only place you can hear this music</div>
+    <div id="status-messages"></div>
+    <div id="hacker-ticker-text"></div>
+
+    <div id="signal-lost-overlay">
+        <div id="signal-lost-box">
+            <h3>// SIGNAL LOST //</h3>
+            <button id="reconnect-btn">RE-ESTABLISH CONNECTION</button>
+        </div>
+    </div>
+
+    <div id="settings-panel">
+        <h3>MISSION PROFILE</h3>
+        <input type="range" id="mission-profile-slider" min="0" max="3" step="1" value="3" />
+        <span id="mission-profile-label">FULL SPECTRUM</span>
+
+        <h3>Master Effect Toggles</h3>
+        <div class="settings-group">
+            <label><input type="checkbox" id="enable-title-effects-toggle" /> Title Text Effects</label>
+            <label><input type="checkbox" id="enable-shapes-toggle" /> 3D Shapes & Physics</label>
+            <label><input type="checkbox" id="enable-terrain-toggle" /> Retro Grid Floor</label>
+            <label><input type="checkbox" id="enable-starfield-toggle" /> Starfield</label>
+            <label><input type="checkbox" id="enable-nebula-toggle" /> Nebula Background</label>
+            <label><input type="checkbox" id="enable-celestials-toggle" /> Celestial Bodies</label>
+            <label><input type="checkbox" id="enable-3d-visuals-toggle" /> 3D Visualizers (Line, Orbs)</label>
+            <label><input type="checkbox" id="enable-2d-visuals-toggle" /> 2D Visualizers (Spectrums, Radar)</label>
+            <label><input type="checkbox" id="enable-ui-tickers-toggle" /> Ambient UI Text (Tickers, Status)</label>
+            <label><input type="checkbox" id="enable-targeting-toggle" /> Enable Targeting System</label>
+
+        </div>
+        
+        <h3>Post-Processing</h3>
+        <div><label>Bloom Strength: <span id="bloom-strength-value" class="setting-value"></span></label><input type="range" id="bloom-strength-slider" min="0.0" max="3.0" step="0.05" /></div>
+        <div><label>Bloom Radius: <span id="bloom-radius-value" class="setting-value"></span></label><input type="range" id="bloom-radius-slider" min="0.0" max="1.0" step="0.01" /></div>
+        <div><label>Bloom Threshold: <span id="bloom-threshold-value" class="setting-value"></span></label><input type="range" id="bloom-threshold-slider" min="0.0" max="1.0" step="0.01" /></div>
+        <div><label>Chromatic Aberration: <span id="aberration-amount-value" class="setting-value"></span></label><input type="range" id="aberration-amount-slider" min="0.0" max="0.01" step="0.0001" /></div>
+
+        <h3>Shape Physics</h3>
+        <div><label>Gravity: <span id="gravity-value" class="setting-value"></span></label><input type="range" id="gravity-slider" min="-0.2" max="-0.005" step="0.001" /></div>
+        <div><label>Bounciness: <span id="bounciness-value" class="setting-value"></span></label><input type="range" id="bounciness-slider" min="0.01" max="0.9" step="0.01" /></div>
+        <div><label>Horizontal Drag: <span id="drag-value" class="setting-value"></span></label><input type="range" id="drag-slider" min="0.85" max="0.99" step="0.001" /></div>
+        <div><label>Bass Hit Force: <span id="hit-force-value" class="setting-value"></span></label><input type="range" id="hit-force-slider" min="0.1" max="1.5" step="0.01" /></div>
+        <div><label>Kick Strength Base: <span id="kick-strength-base-value" class="setting-value"></span></label><input type="range" id="kick-strength-base-slider" min="0.01" max="0.5" step="0.01" /></div>
+        <div><label>Kick Strength Random: <span id="kick-strength-random-value" class="setting-value"></span></label><input type="range" id="kick-strength-random-slider" min="0.01" max="0.5" step="0.01" /></div>
+        <div><label>Kick Strength Mult: <span id="kick-strength-multiplier-value" class="setting-value"></span></label><input type="range" id="kick-strength-multiplier-slider" min="0.5" max="5.0" step="0.1" /></div>
+        <div><label>Initial Velocity Max: <span id="initial-velocity-value" class="setting-value"></span></label><input type="range" id="initial-velocity-slider" min="0.01" max="0.15" step="0.005" /></div>
+        <div><label>Max Dropped Shapes: <span id="max-dropped-shapes-value" class="setting-value"></span></label><input type="range" id="max-dropped-shapes-slider" min="1" max="20" step="1" /></div>
+        <div><label>Shape Drop Interval (s): <span id="shape-drop-interval-value" class="setting-value"></span></label><input type="range" id="shape-drop-interval-slider" min="1" max="60" step="1" /></div>
+        <div><label>Shape Plane X: <span id="shape-plane-x-value" class="setting-value"></span></label><input type="range" id="shape-plane-x-slider" min="5" max="50" step="1" /></div>
+        <div><label>Shape Plane Z: <span id="shape-plane-z-value" class="setting-value"></span></label><input type="range" id="shape-plane-z-slider" min="5" max="50" step="1" /></div>
+        <div><label>Mass Factor: <span id="mass-factor-value" class="setting-value"></span></label><input type="range" id="mass-factor-slider" min="0.1" max="2.0" step="0.1" /></div>
+        <div><label>Audio Threshold: <span id="shape-audio-threshold-value" class="setting-value"></span></label><input type="range" id="shape-audio-threshold-slider" min="0" max="100" step="1" /></div>
+
+        <h3>Explosions</h3>
+        <div><label>Explosion Bass Thresh: <span id="explosion-bass-value" class="setting-value"></span></label><input type="range" id="explosion-bass-slider" min="100" max="250" step="1" /></div>
+        <div><label>Explosion Delta Thresh: <span id="explosion-delta-value" class="setting-value"></span></label><input type="range" id="explosion-delta-slider" min="10" max="100" step="1" /></div>
+        <div><label>Explosion Prob: <span id="explosion-prob-value" class="setting-value"></span></label><input type="range" id="explosion-prob-slider" min="0.01" max="0.5" step="0.01" /></div>
+        <div><label>Particle Size: <span id="explosion-size-value" class="setting-value"></span></label><input type="range" id="explosion-size-slider" min="0.01" max="0.3" step="0.01" /></div>
+        <div><label>Particle Count: <span id="explosion-particles-value" class="setting-value"></span></label><input type="range" id="explosion-particles-slider" min="20" max="500" step="10" /></div>
+        <div><label>Particle Lifespan: <span id="explosion-lifespan-value" class="setting-value"></span></label><input type="range" id="explosion-lifespan-slider" min="300" max="5000" step="50" /></div>
+
+        <h3>Planet Explosions</h3>
+        <div><label>Particle Count: <span id="planet-explosion-particles-value" class="setting-value"></span></label><input type="range" id="planet-explosion-particles-slider" min="100" max="1500" step="10" /></div>
+        <div><label>Particle Size: <span id="planet-explosion-size-value" class="setting-value"></span></label><input type="range" id="planet-explosion-size-slider" min="0.01" max="1.0" step="0.01" /></div>
+        <div><label>Lifespan: <span id="planet-explosion-lifespan-value" class="setting-value"></span></label><input type="range" id="planet-explosion-lifespan-slider" min="500" max="5000" step="50" /></div>
+        <div><label>Velocity: <span id="planet-explosion-velocity-value" class="setting-value"></span></label><input type="range" id="planet-explosion-velocity-slider" min="0.2" max="3.0" step="0.1" /></div>
+
+        <h3>World & Starfield</h3>
+        <div><label>World Speed: <span id="world-speed-value" class="setting-value"></span></label><input type="range" id="world-speed-slider" min="0" max="0.1" step="0.001" /></div>
+        <div><label>Star Count: <span id="star-count-value" class="setting-value"></span></label><input type="range" id="star-count-slider" min="500" max="10000" step="100" /></div>
+        <div><label>Star Size React: <span id="star-size-react-value" class="setting-value"></span></label><input type="range" id="star-size-react-slider" min="0" max="0.1" step="0.001" /></div>
+        <div><label>Star Opacity React: <span id="star-opacity-react-value" class="setting-value"></span></label><input type="range" id="star-opacity-react-slider" min="0" max="1.0" step="0.01" /></div>
+
+        <h3>Nebula</h3>
+        <div><label>Nebula Speed: <span id="nebula-speed-value" class="setting-value"></span></label><input type="range" id="nebula-speed-slider" min="0.01" max="0.5" step="0.01" /></div>
+        <div><label>Nebula Reactivity: <span id="nebula-reactivity-value" class="setting-value"></span></label><input type="range" id="nebula-reactivity-slider" min="0.0" max="2.0" step="0.05" /></div>
+
+        <h3>Celestial Bodies</h3>
+        <div><label>Max Bodies: <span id="max-celestials-value" class="setting-value"></span></label><input type="range" id="max-celestials-slider" min="0" max="50" step="1" /></div>
+        <div><label>Spawn Interval (s): <span id="celestial-interval-value" class="setting-value"></span></label><input type="range" id="celestial-interval-slider" min="1" max="60" step="1" /></div>
+        <div><label>Sun Light Min: <span id="sun-light-min-value" class="setting-value"></span></label><input type="range" id="sun-light-min-slider" min="0.5" max="10.0" step="0.1" /></div>
+        <div><label>Sun Light Max: <span id="sun-light-max-value" class="setting-value"></span></label><input type="range" id="sun-light-max-slider" min="1.0" max="15.0" step="0.1" /></div>
+        <div><label>Planet Size Min: <span id="planet-size-min-value" class="setting-value"></span></label><input type="range" id="planet-size-min-slider" min="0.5" max="5.0" step="0.1" /></div>
+        <div><label>Planet Size Max: <span id="planet-size-max-value" class="setting-value"></span></label><input type="range" id="planet-size-max-slider" min="1.0" max="8.0" step="0.1" /></div>
+        <div><label>Sun Size Min: <span id="sun-size-min-value" class="setting-value"></span></label><input type="range" id="sun-size-min-slider" min="1.0" max="8.0" step="0.1" /></div>
+        <div><label>Sun Size Max: <span id="sun-size-max-value" class="setting-value"></span></label><input type="range" id="sun-size-max-slider" min="2.0" max="15.0" step="0.1" /></div>
+        <div><label>Planet Emissive React: <span id="planet-emissive-react-value" class="setting-value"></span></label><input type="range" id="planet-emissive-react-slider" min="0" max="1.0" step="0.01" /></div>
+        <div><label>Planet Scale React: <span id="planet-scale-react-value" class="setting-value"></span></label><input type="range" id="planet-scale-react-slider" min="0" max="1.0" step="0.01" /></div>
+        <div><label>Sun Pulse Mult: <span id="sun-light-pulse-value" class="setting-value"></span></label><input type="range" id="sun-light-pulse-slider" min="0" max="3.0" step="0.05" /></div>
+        <div><label>Sun Scale React: <span id="sun-scale-react-value" class="setting-value"></span></label><input type="range" id="sun-scale-react-slider" min="0" max="1.0" step="0.01" /></div>
+        <div><label>Planet Texture Spd: <span id="planet-texture-speed-value" class="setting-value"></span></label><input type="range" id="planet-texture-speed-slider" min="0.001" max="0.1" step="0.001" /></div>
+        <div><label>Planet Noise Scale: <span id="planet-noise-scale-value" class="setting-value"></span></label><input type="range" id="planet-noise-scale-slider" min="1.0" max="20.0" step="0.1" /></div>
+        <div><label>Planet Wobble X: <span id="planet-wobble-x-value" class="setting-value"></span></label><input type="range" id="planet-wobble-x-slider" min="0" max="10.0" step="0.1" /></div>
+        <div><label>Planet Wobble Y: <span id="planet-wobble-y-value" class="setting-value"></span></label><input type="range" id="planet-wobble-y-slider" min="0" max="10.0" step="0.1" /></div>
+        <div><label>Planet Wobble Spd: <span id="planet-wobble-speed-value" class="setting-value"></span></label><input type="range" id="planet-wobble-speed-slider" min="0.0001" max="0.05" step="0.0001" /></div>
+        <div><label>Sun Texture Spd: <span id="sun-texture-speed-value" class="setting-value"></span></label><input type="range" id="sun-texture-speed-slider" min="0.001" max="0.1" step="0.001" /></div>
+        <div><label>Sun Noise Scale: <span id="sun-noise-scale-value" class="setting-value"></span></label><input type="range" id="sun-noise-scale-slider" min="1.0" max="20.0" step="0.1" /></div>
+        <div><label>Sun Emissive React: <span id="sun-emissive-react-value" class="setting-value"></span></label><input type="range" id="sun-emissive-react-slider" min="0" max="3.0" step="0.05" /></div>
+
+        <h3>3D Visuals</h3>
+        <div><label>Line Height: <span id="line-height-value" class="setting-value"></span></label><input type="range" id="line-height-slider" min="0.5" max="8.0" step="0.1" /></div>
+        <div><label>Line Glitch: <span id="line-glitch-value" class="setting-value"></span></label><input type="range" id="line-glitch-slider" min="0" max="1.0" step="0.01" /></div>
+        <div><label>Orb Max Scale: <span id="orb-max-scale-value" class="setting-value"></span></label><input type="range" id="orb-max-scale-slider" min="0.5" max="5.0" step="0.1" /></div>
+        <div><label>Orb Min Scale: <span id="orb-min-scale-value" class="setting-value"></span></label><input type="range" id="orb-min-scale-slider" min="0.01" max="1.0" step="0.01" /></div>
+
+        <h3>Title Text</h3>
+        <div><label>Glow Reactivity: <span id="title-glow-react-value" class="setting-value"></span></label><input type="range" id="title-glow-react-slider" min="0.5" max="5.0" step="0.1" /></div>
+        <div><label>Scale Reactivity: <span id="title-scale-react-value" class="setting-value"></span></label><input type="range" id="title-scale-react-slider" min="100" max="1000" step="10" /></div>
+        <div><label>Jitter Mult: <span id="title-jitter-mult-value" class="setting-value"></span></label><input type="range" id="title-jitter-mult-slider" min="0.5" max="10.0" step="0.1" /></div>
+        <div><label>Wobble Amount: <span id="title-wobble-value" class="setting-value"></span></label><input type="range" id="title-wobble-slider" min="0" max="5.0" step="0.05" /></div>
+        <div><label>Aberration Mult: <span id="title-aberration-mult-value" class="setting-value"></span></label><input type="range" id="title-aberration-mult-slider" min="0.1" max="50.0" step="0.1" /></div>
+
+        <button id="close-settings-btn">Close Settings</button>
+    </div>
+
+    <div id="intro">
+<section id="air-panel" aria-labelledby="rrname">
+ <div class="reg"><a href="../" aria-label="Return to the PJ-01 studio">← PJ-01</a><a id="liveBuild" href="https://thriving-madeleine-df4bd3.netlify.app/" target="_blank" rel="noopener noreferrer" title="Open the deployed version with its original sign-in screen">LIVE BUILD ↗</a></div>
+ <div class="gate">
+ <div class="scope" aria-hidden="true"><svg viewBox="0 0 300 300" fill="none" stroke="currentColor">
+ <circle cx="150" cy="150" r="146" stroke-dasharray="1 6.64" stroke-width="7"/><circle cx="150" cy="150" r="132"/><circle cx="150" cy="150" r="88" stroke-dasharray="1 3"/><circle cx="150" cy="150" r="44"/>
+ <path d="M2 150H298 M150 2V298 M59 59L241 241 M59 241L241 59" opacity=".33"/>
+ <g class="scan"><path d="M150 150L248 62" stroke="#edffd5" stroke-width="1.7"/><circle cx="247" cy="63" r="4" fill="#f3ffca"/></g>
+ <g stroke-width="1.4"><path d="M111 86L191 101L218 175L161 226L83 201L73 133Z M111 86L140 154L191 101L160 226L140 154L83 201 M73 133L140 154L218 175 M111 86L161 226" fill="#96fb7520"/><circle cx="140" cy="154" r="6" fill="currentColor"/></g>
+ </svg></div>
+ <div class="intro-copy"><div class="kicker"><i></i> TENNIS RODMAN &nbsp; / &nbsp; GUEST</div>
+ <h1 id="rrname">REJECT<br>RADIO</h1>
+ <p id="context">Play the original station. Aim at the shapes and tap to shoot as the music moves them.</p>
+ <div class="start-actions"><button id="play3d" type="button"><b>▶</b> Play with visuals</button><button id="playAudio" type="button">Music only</button></div></div>
+ </div>
+ <div class="from"><span id="recordNumber">01 / 08</span><span id="cue">Magnum Opus</span><span id="entryTime">00:00</span></div>
+</section></div>
+<section id="listening" aria-label="Music only" hidden><div class="kicker"><i></i> REJECT RADIO &nbsp; / &nbsp; TENNIS RODMAN</div><h1 id="audioTitle"></h1><div id="quietNote">Eight full songs</div></section>
+<a id="backPJ" hidden href="../">← PJ-01</a>
+<div id="guestNotice" role="status" hidden></div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <script>
+    window.onload = function() {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        // --- DOM Element References ---
+        const visCanvas = document.getElementById('vis');
+
+        const targetingSystemDiv = document.getElementById('targeting-system');
+        const targetingCanvas = document.getElementById('targeting-canvas');
+        const targetNameDiv = document.getElementById('target-name');
+        const miniCubeCanvas = document.getElementById('mini-cube-canvas');
+        const stereoscopicBarsCanvas = document.getElementById('stereoscopic-bars-canvas'); 
+        const ctxStereo = stereoscopicBarsCanvas.getContext('2d'); 
+        const detailedSpectrumCanvas = document.getElementById('detailed-spectrum-canvas'); 
+        const ctxDetailedSpectrum = detailedSpectrumCanvas.getContext('2d');
+        const bottomRadarCanvas = document.getElementById('bottom-radar-canvas');
+        const ctxBottomRadar = bottomRadarCanvas.getContext('2d');
+        const signalMeterElement = document.getElementById('signal-meter');
+        const dropShapeBtn = document.getElementById('drop-shape-btn');
+        const titleElement = document.getElementById('title');
+        const onAirDiv = document.getElementById('onAir');
+        const ticker = document.getElementById('ticker'); const introDiv = document.getElementById('intro');
+        const introContentDiv = document.getElementById('intro-content'); const typedTextSpan = document.getElementById('typed');
+        const signalBars = document.querySelectorAll('#signal-meter .signal-bar');
+        const statusMessagesDiv = document.getElementById('status-messages');
+        const hackerTickerTextElement = document.getElementById('hacker-ticker-text');
+        const settingsPanel = document.getElementById('settings-panel');
+        const closeSettingsBtn = document.getElementById('close-settings-btn');
+        const spectrumDataTopDiv = document.getElementById('spectrum-data-top');
+        const spectrumDataBottomDiv = document.getElementById('spectrum-data-bottom');
+        const cubeDataDiv = document.getElementById('cube-data');
+        const scoreCounterDiv = document.getElementById('score-counter');
+        const musicMenu = document.getElementById('music-menu');
+        const newFrequencyBtn = document.getElementById('new-frequency-btn');
+        const voteControlsContainer = document.getElementById('vote-controls-container');
+        const songPickerModal = document.getElementById('song-picker-modal');
+        const songPickerList = document.getElementById('song-picker-list');
+        const songPickerCloseBtn = document.getElementById('song-picker-close-btn');
+        const upvoteBtn = document.getElementById('upvote-btn');
+        const downvoteBtn = document.getElementById('downvote-btn');
+        const userMenuModal = document.getElementById('user-menu-modal');
+        const userMenuCloseBtn = document.getElementById('user-menu-close-btn');
+        const userScoreDisplay = document.getElementById('user-score');
+        const userUptimeDisplay = document.getElementById('user-uptime');
+        const disconnectBtn = document.getElementById('disconnect-btn');
+
+
+
+
+
+
+
+
+
+
+        const userProfileDiv = document.getElementById('user-profile');
+        const userProfilePicCanvas = document.getElementById('user-profile-pic');
+        const userPlaceholderPic = document.getElementById('user-placeholder-pic');
+        const usernameDisplay = document.getElementById('username-display');
+        const glitchTextContainer = document.getElementById('glitch-text-container');
+        const signalLostOverlay = document.getElementById('signal-lost-overlay');
+        const reconnectBtn = document.getElementById('reconnect-btn');
+
+
+        // --- Three.js Variables ---
+        let scene, camera, renderer, ambientLight, directionalLight, pointLight, hemisphereLight;
+        let composer, bloomPass, aberrationPass, nebulaPass, crtPass;
+        let terrainGroup, terrainMesh;
+        let shapeContainerGroup; 
+        let nebulaScene, nebulaCamera, nebulaPlane;
+        const droppableObjects = [];
+        let shapeDropIntervalId = null;
+        let lastDroppedShapeType = null;
+        let particles, particleMaterial, particleGeometry;
+        let waveformLine3D;
+        let frequencyOrbsGroup;
+        const threeDOrbs = [];
+        const NUM_3D_ORBS = 64; 
+        const explosionParticlesArray = [];
+        const celestialBodies = []; 
+        const laserProjectiles = []; 
+        const activeGlitchTexts = []; 
+        const CELESTIAL_SPAWN_Z_MIN = -300;
+        const CELESTIAL_SPAWN_Z_MAX = -250;
+        let celestialSpawnIntervalId = null;
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        let targetingScene, targetingCamera, targetingRenderer, currentTargetMesh, targetingComposer, targetEnvMap;
+        let miniCubeScene, miniCubeCamera, miniCubeRenderer, reactiveMiniCube;
+        
+        // --- Game State ---
+        let score = 0;
+        let radarClickCount = 0;
+        let stereoBarClickCount = 0;
+        let targetNameClickCount = 0;
+        let currentTargetType = null;
+        let radioStartTime;
+
+        // --- Simplex Noise ---
+        const simplex = new SimplexNoise();
+
+        // --- Physics & Effect Parameters (Config) ---
+        let cfg = {
+            gravity: -0.05, bounceDampingY: 0.15, dragXZ: 0.98, hitForceMultiplier: 0.3, kickStrengthBase: 0.04, kickStrengthRandom: 0.02, kickStrengthMultiplier: 1.5, initialVelocityMax: 0.05, maxDroppedObjects: 6, shapeDropIntervalSeconds: 8, shapeAudioThreshold: 30, explosionBassThreshold: 190, explosionDeltaThreshold: 50, explosionProbability: 0.05, explosionParticleSize: 0.08, explosionParticleCount: 400, explosionParticleLifespan: 3500, planetExplosionParticleCount: 600, planetExplosionParticleSize: 0.08, planetExplosionLifespan: 3500, planetExplosionVelocity: 1.5,
+            worldMoveSpeed: 0.02, starCount: 3500, starSizeReactivity: 0.06, starOpacityReactivity: 0.5,
+            maxCelestialBodies: 25, celestialSpawnIntervalMs: 6000,
+            sunLightMinIntensity: 3.5, sunLightMaxIntensity: 6.0, sunLightPulseMultiplier: 0.6, planetSizeMin: 1.5, planetSizeMax: 3.5, sunSizeMin: 4.0, sunSizeMax: 9.0, celestialMaxXYSpread: 40,
+            planetEmissiveReact: 0.4, planetScaleReact: 0.25, planetTextureSpeed: 0.01, planetNoiseScale: 5.0, planetWobbleXMaxDeg: 2.0, planetWobbleYMaxDeg: 2.0, planetWobbleSpeed: 0.003, sunScaleReact: 0.15, sunTextureSpeed: 0.005, sunNoiseScale: 3.0, sunEmissiveReact: 0.5,
+            lineMaxHeight: 2.8, lineGlitchAmount: 0.15, orbMaxScale: 2.5, orbMinScale: 0.15,
+            titleGlowReactivity: 2.5, titleScaleReactivity: 300, titleJitterMultiplier: 1.5, titleAberrationMultiplier: 8.0, titleWobbleAmount: 0.3,
+            shapePlaneExtentX: 20, shapePlaneExtentZ: 20, massFactor: 0.5,
+            // --- Feature Toggles ---
+            enableTitleTextEffects: true,
+            enableShapesAndPhysics: true,
+            enableStarfield: true,
+            enableNebula: true,
+            enableCelestialBodies: true,
+            enable3DVisuals: true,
+            enable2DVisuals: true,
+            enableAmbientUIText: true,
+            enableTargetingSystem: true,
+            enableTerrain: true,
+
+            bloomStrength: 1.2, bloomRadius: 0.6, bloomThreshold: 0.1, aberrationAmount: 0.001, nebulaAnimationSpeed: 0.1, nebulaAudioReactivity: 0.5
+        };
+
+        const presets = {
+            FULL: {}, 
+            SHOOTER: { enableShapesAndPhysics: false, enable3DVisuals: false, enable2DVisuals: false, enableTerrain: false, enableNebula: true, enableCelestialBodies: true, enableTargetingSystem: true, starCount: 2000, maxDroppedObjects: 0, enableAmbientUIText: true },
+            VISUALIZER: { enableShapesAndPhysics: false, enableCelestialBodies: false, enableTargetingSystem: false, enableTerrain: true, enable3DVisuals: true, enable2DVisuals: true, enableNebula: true, maxDroppedObjects: 0, enableAmbientUIText: true },
+            MINIMAL: { enableShapesAndPhysics: false, enableNebula: false, enableCelestialBodies: false, enable3DVisuals: false, enable2DVisuals: false, enableTargetingSystem: false, enableTerrain: false, enableAmbientUIText: true, enableTitleTextEffects: false, bloomStrength: 0, starCount: 1500, maxDroppedObjects: 0 }
+        };
+        const presetNames = ["VOID", "ANALYSIS", "TACTICAL", "FULL SPECTRUM"];
+        const presetKeys = ["MINIMAL", "VISUALIZER", "SHOOTER", "FULL"];
+
+        const baseObjectSideLength = 0.7;
+        const respawnHeight = 5.0;
+        const starfieldDepth = 90;
+        const groundPlaneSize = 80;
+
+
+        // --- Audio & Playlist ---
+const records=[{"id": "magnum-opus", "name": "Magnum Opus", "url": "../parts/a6eabfcef3db39fff.mp3"}, {"id": "ferrofluid", "name": "Ferrofluid", "url": "../parts/affd8a32dd0ee4ba9.mp3"}, {"id": "getaway-suite", "name": "Getaway Suite", "url": "../parts/acb6b01a6481e96d8.mp3"}, {"id": "designated-driver", "name": "Designated Driver", "url": "../parts/a646e289027b79a7f.mp3"}, {"id": "gutter-freq", "name": "Gutter Freq", "url": "../parts/af24b837332e8c3bb.mp3"}, {"id": "digital-symphony", "name": "Digital Symphony", "url": "../parts/ad8243eb28c9794bd.mp3"}, {"id": "brass-in-traffic", "name": "Brass in Traffic", "url": "../parts/a89420edf4eafd23d.mp3"}, {"id": "velvet-on-hydraulics", "name": "Velvet on Hydraulics", "url": "../parts/a2fd570deb128400a.mp3"}]; const playlist=records.map(r=>r.url);
+
+
+
+
+
+
+
+
+
+
+
+
+        let ctxAudio; let analyser;
+        let musicPlayerA, musicPlayerB, fxPlayer;
+        let activePlayer, preloadPlayer;
+        let isTuning = false; 
+
+        let currentPlaylist = []; let currentTrackIndex = 0;
+        let isIntroPhase = true; let hasAudioNodes = false;
+
+
+        // --- Ticker Messages & Helper Arrays ---
+        const tickerMessages = [ "// STATUS: TRANSMITTING...", "// SCANNING FREQUENCIES...", "// CARRIER SIGNAL DETECTED", "// HOLDING CONNECTION [WEAK]", "// UNAUTHORIZED BROADCAST DETECTED", "// ROUTING VIA NODE 7G...", "// DATA CORRUPTION WARNING", "// SYSTEM ALERT: UNSTABLE FEED", "// ECHOES IN THE STATIC", "// THEY're LISTENING...", "// REJECT REALITY // ACCEPT RADIO", "// KEEP IT LOCKED", "// SIGNAL INTEGRITY: NOMINAL", "// DECRYPTING STREAM...", "// BROADCASTING FROM THE VOID" ];
+        let currentTickerMsgIndex = 0; let tickerIntervalId = null;
+
+
+        let introGlitchIntervalId = null; let terminalSequenceIntervalId = null; let radioTransitionTimeoutId = null;
+        const statusMessageList = [ "// SYS_MSG: Packet loss detected - Rerouting...", "// WARN: Unstable frequency lock.", "// INFO: Signal source obscured.", "// ALERT: Anomalous energy signature nearby.", "// STATUS: Buffering quantum stream...", "// DEBUG: Core temp nominal.", "// INFO: Ghost signal detected on sub-channel 3.", "// WARN: Data corruption exceeds threshold.", "// STATUS: Re-establishing connection...", "// ALERT: External scan detected.", "// INFO: Broadcasting into the void...", "// SYS_MSG: Rejecting handshake attempt.", ];
+        let statusMessageTimeoutId = null;
+        const hackerCodeSnippets = [ "INIT_TRANSMISSION_CORE.DLL :: AUTH_KEY: [REDACTED] :: STATUS: SECURE_HANDSHAKE", "// WARNING: ANOMALY DETECTED :: SCAN_FREQ: 7.83 HZ :: SOURCE: UNKNOWN_ORIGIN", "DECRYPTION_PROTOCOL_V4.2 :: KEY_EXCHANGE_FAILED :: FALLBACK: BRUTE_FORCE", "PACKET_LOSS_DETECTED: 37% :: RE-ROUTING VIA NODE_OMEGA_7 :: CONNECTION_STABILITY: CRITICAL", "SYS_ALERT: MEMORY_OVERFLOW :: PROCESS_ID: 0xGHOST :: TERMINATING...", "// INTERCEPT 77-0F-A1-9C :: PRIORITY ALPHA", "NUM_SEQ: 4 8 15 16 23 42 :: VALIDATE?", "XQR ZLO HVW :: ECHO CHARLIE :: STANDBY", "VOID_SIGNATURE_DETECTED :: ANALYZING_DATAPACKET... :: CONTENTS: [ENCRYPTED_NOISE]", "// REJECT_RADIO BOOT SEQUENCE :: LOAD_MODULE: FREQ_SCRAMBLER.SYS :: LOAD_MODULE: ANTI_CENSOR.LIB", "TRANSMISSION_RELAY_ACTIVE :: HOPS: 7 | LATENCY: >9000MS :: SOURCE_MASKED: TRUE" ];
+        let currentHackerMessage = ""; let currentHackerCharIndex = 0; let hackerTickerTimeoutId = null;
+        const HACKER_TICKER_CHAR_DELAY = 80; const HACKER_TICKER_MSG_DELAY = 5000;
+        const glitchChars = ['Я','Ж','ツ','中','文','ロ','ゐ','ψ','Ё','ア','シ','ジ','電','撃','炎','虎','神','闘','影'];
+        const glitchyJapaneseChars = ['検','証','中','デ','ー','タ','ベ','ー','ス','接','続','失','敗', '警告', '危険'];
+        const normalTitle = 'REJECT RADIO';
+        let isTitleGlitched = false;
+        const bufferLength = 128; const dataArray = new Uint8Array(bufferLength);
+        let frameCount = 0; const TITLE_UPDATE_INTERVAL = 4; let lastBassLevel = 0; let radarSweepAngle = 0;
+
+        // --- Shaders ---
+        const nebulaVertexShader = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }`;
+        const nebulaFragmentShader = `
+            uniform vec2 resolution; uniform float time; uniform float audioReactiveIntensity;
+            float random (in vec2 st) { return fract(sin(dot(st.xy, vec2(12.9898,78.233))) * 43758.5453123); }
+            float noise (in vec2 st) { vec2 i = floor(st); vec2 f = fract(st); float a = random(i); float b = random(i + vec2(1.0, 0.0)); float c = random(i + vec2(0.0, 1.0)); float d = random(i + vec2(1.0, 1.0)); vec2 u = f * f * (3.0 - 2.0 * f); return mix(a, b, u.x) + (c - a) * u.y * (1.0 - u.x) + (d - b) * u.y * u.x; }
+            #define OCTAVES 6
+            float fbm (in vec2 st) { float value = 0.0; float amplitude = .5; for (int i = 0; i < OCTAVES; i++) { value += amplitude * noise(st); st *= 2.; amplitude *= .5; } return value; }
+            void main() { vec2 st = gl_FragCoord.xy/resolution.xy; st.x *= resolution.x/resolution.y; vec3 color = vec3(0.0); vec2 q = vec2(0.); q.x = fbm( st + 0.1*time); q.y = fbm( st + vec2(1.0)); vec2 r = vec2(0.); r.x = fbm( st + 1.0*q + vec2(1.7,9.2)+ 0.15*time ); r.y = fbm( st + 1.0*q + vec2(8.3,2.8)+ 0.126*time); float f = fbm(st+r); color = mix(vec3(0.0, 0.0, 0.15), vec3(0.5, 0.1, 0.4), clamp((f*f)*4.0,0.0,1.0)); color = mix(color, vec3(0.0, 0.5, 0.6), clamp(length(q),0.0,1.0)); color = mix(color, vec3(0.9, 0.9, 1.0), clamp(length(r.x),0.0,1.0)); color += (f*f*f+.6*f*f+.5*f)*color * audioReactiveIntensity * 1.5; gl_FragColor = vec4(color, 1.0); }
+        `;
+        const atmosphereVertexShader = `varying vec3 vNormal; void main() { vNormal = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+        const atmosphereFragmentShader = `varying vec3 vNormal; uniform vec3 glowColor; uniform float intensity; void main() { float atmosphere = pow(0.7 - dot(vNormal, vec3(0, 0, 1.0)), 2.5); gl_FragColor = vec4(glowColor, 1.0) * atmosphere * intensity; }`;
+        const crtVertexShader = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`;
+        const crtFragmentShader = `uniform sampler2D tDiffuse; uniform float time; varying vec2 vUv; float random(vec2 st) { return fract(sin(dot(st.xy, vec2(12.9898,78.233))) * 43758.5453123); } void main() { vec2 uv = vUv; vec2 center = uv - 0.5; float r2 = dot(center, center); uv = center * (1.0 + 0.1 * r2) + 0.5; if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; } vec4 color = texture2D(tDiffuse, uv); float scanline = sin(uv.y * 800.0 + time * 5.0); color.rgb -= scanline * 0.1; float noiseVal = random(uv + time) * 0.12; color.rgb += noiseVal; float vignette = 1.0 - dot(center, center) * 1.5; color.rgb *= vignette; gl_FragColor = color; }`;
+        const planetVertexShader = `varying vec2 vUv; varying vec3 vNormal; void main() { vUv = uv; vNormal = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+        const planetFragmentShader = `uniform float time; uniform vec3 baseColor; uniform float noiseScale; uniform float audioReactiveIntensity; uniform float damage; varying vec2 vUv; varying vec3 vNormal; float random(vec2 st) { return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123); } float noise(vec2 st) { vec2 i = floor(st); vec2 f = fract(st); float a = random(i); float b = random(i + vec2(1.0, 0.0)); float c = random(i + vec2(0.0, 1.0)); float d = random(i + vec2(1.0, 1.0)); vec2 u = f * f * (3.0 - 2.0 * f); return mix(a, b, u.x) + (c - a) * u.y * (1.0 - u.x) + (d - b) * u.y * u.x; } void main() { vec2 uv = vUv; float n = noise(uv * (noiseScale + damage * 15.0) + time * 0.1); float rim = pow(1.0 - max(0.0, dot(vNormal, vec3(0,0,1))), 3.0); float bands = sin(uv.y * 20.0 + n * 5.0); vec3 color = baseColor * (0.6 + n * 0.4 + bands * 0.1); vec3 emissive = baseColor * audioReactiveIntensity * (0.5 + n * 0.5); gl_FragColor = vec4(color + emissive + (baseColor * rim * 0.5), 1.0); }`;
+        const sunVertexShader = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+        const sunFragmentShader = `uniform float time; uniform vec3 baseColor; uniform float noiseScale; uniform float audioReactiveIntensity; uniform float damage; varying vec2 vUv; float random(vec2 st) { return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123); } float noise(vec2 st) { vec2 i = floor(st); vec2 f = fract(st); float a = random(i); float b = random(i + vec2(1.0, 0.0)); float c = random(i + vec2(0.0, 1.0)); float d = random(i + vec2(1.0, 1.0)); vec2 u = f * f * (3.0 - 2.0 * f); return mix(a, b, u.x) + (c - a) * u.y * (1.0 - u.x) + (d - b) * u.y * u.x; } void main() { vec2 uv = vUv; float t = time * 0.4; float n1 = noise(uv * noiseScale + vec2(sin(t), cos(t)) * 0.5); float n2 = noise(uv * noiseScale * 1.5 + vec2(cos(t * 0.8), sin(t * 0.8)) * 0.3); float combinedNoise = smoothstep(0.3, 0.7, (n1 + n2) * 0.5); vec3 sunCoreColor = baseColor * (1.0 + audioReactiveIntensity * 3.0); vec3 sunOuterGlow = baseColor * 0.6 * (1.0 + audioReactiveIntensity); vec3 finalColor = mix(sunOuterGlow, sunCoreColor, combinedNoise) * (1.0 - damage * 0.7); gl_FragColor = vec4(finalColor, 1.0); }`;
+        const AberrationShader = { uniforms: { "tDiffuse": { value: null }, "amount": { value: 0.005 } }, vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`, fragmentShader: `uniform sampler2D tDiffuse; uniform float amount; varying vec2 vUv; void main() { vec2 offset = amount * (vUv - 0.5) * 2.0; vec4 cr = texture2D(tDiffuse, vUv + offset); vec4 cga = texture2D(tDiffuse, vUv); vec4 cb = texture2D(tDiffuse, vUv - offset); gl_FragColor = vec4(cr.r, cga.g, cb.b, cga.a); }` };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        // --- Initialization & Setup Functions ---
+        function initEnvironmentMap() {
+            if (targetEnvMap) return; 
+            const cubeRenderTarget = new THREE.WebGLCubeRenderTarget(128, { format: THREE.RGBFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+            const cubeCamera = new THREE.CubeCamera(1, 1000, cubeRenderTarget);
+            const envScene = new THREE.Scene();
+            const envGeo = new THREE.SphereGeometry(500, 32, 16);
+            const envMat = new THREE.MeshBasicMaterial({ color: 0x002233, side: THREE.BackSide, fog: false });
+            envScene.add(new THREE.Mesh(envGeo, envMat));
+            cubeCamera.update(renderer, envScene); 
+            targetEnvMap = cubeRenderTarget.texture;
+        }
+
+        function initMiniCube() {
+            if (!miniCubeCanvas) return;
+            miniCubeScene = new THREE.Scene();
+            const canvasBounds = miniCubeCanvas.getBoundingClientRect();
+            const width = canvasBounds.width || 150; const height = canvasBounds.height || 150;
+            miniCubeCamera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+            miniCubeCamera.position.z = 1.8;
+            miniCubeRenderer = new THREE.WebGLRenderer({ canvas: miniCubeCanvas, alpha: true });
+            miniCubeRenderer.setSize(width, height);
+            miniCubeRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+            miniCubeRenderer.setClearColor(0x000000, 0);
+            
+            // High-Res Physical Material for Mini Cube
+            const geometry = new THREE.IcosahedronGeometry(0.7, 1);
+            const material = new THREE.MeshPhysicalMaterial({ 
+                color: 0x00ff00, 
+                metalness: 0.9, 
+                roughness: 0.1, 
+                clearcoat: 1.0, 
+                clearcoatRoughness: 0.1,
+                emissive: 0x003300,
+                emissiveIntensity: 0.5
+            });
+            
+            reactiveMiniCube = new THREE.Mesh(geometry, material);
+            
+            // Add wireframe overlay
+            const wireframe = new THREE.WireframeGeometry(geometry);
+            const line = new THREE.LineSegments(wireframe);
+            line.material.color.setHex(0xccffcc);
+            line.material.transparent = true;
+            line.material.opacity = 0.3;
+            reactiveMiniCube.add(line);
+
+            miniCubeScene.add(reactiveMiniCube);
+            
+            const miniAmbient = new THREE.AmbientLight(0x404040, 2);
+            miniCubeScene.add(miniAmbient);
+            const miniDirectional = new THREE.DirectionalLight(0xffffff, 2.0);
+            miniDirectional.position.set(0.5, 1, 0.75).normalize();
+            miniCubeScene.add(miniDirectional);
+            const blueLight = new THREE.PointLight(0x0000ff, 2, 10);
+            blueLight.position.set(-2, 1, 2);
+            miniCubeScene.add(blueLight);
+        }
+
+        function initTargetingSystem() {
+            if (!targetingCanvas) return;
+            targetingScene = new THREE.Scene();
+            const width = 150; const height = 150;
+            targetingCamera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+            targetingCamera.position.z = 1.5;
+            targetingRenderer = new THREE.WebGLRenderer({ canvas: targetingCanvas, alpha: true, antialias: true });
+            targetingRenderer.setSize(width, height);
+            targetingRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+            targetingRenderer.setClearColor(0x000000, 0); 
+            targetingRenderer.autoClear = false;
+            
+            const targetAmbient = new THREE.AmbientLight(0x606060, 1);
+            targetingScene.add(targetAmbient);
+            const targetDirectional = new THREE.DirectionalLight(0xffffff, 2.0);
+            targetDirectional.position.set(0.5, 1, 0.75).normalize();
+            targetingScene.add(targetDirectional);
+            const rimLight = new THREE.PointLight(0x00ffff, 1, 5);
+            rimLight.position.set(-1, 0, 1);
+            targetingScene.add(rimLight);
+            
+            targetingComposer = new THREE.EffectComposer(targetingRenderer);
+            const targetRenderPass = new THREE.RenderPass(targetingScene, targetingCamera);
+            targetingComposer.addPass(targetRenderPass);
+            const targetBloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(width, height), 0.8, 0.5, 0.1);
+            targetingComposer.addPass(targetBloomPass);
+            const targetAberrationPass = new THREE.ShaderPass(AberrationShader);
+            targetAberrationPass.uniforms['amount'].value = 0.002;
+            targetingComposer.addPass(targetAberrationPass);
+        }
+
+        let resizeTimeout;
+        function resize() {
+            if (resizeTimeout) clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(() => {
+                if (camera && renderer) {
+                    camera.aspect = window.innerWidth / window.innerHeight;
+
+                        camera.updateProjectionMatrix();
+
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); 
+                    if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+                    if (nebulaPlane) {
+                        nebulaPlane.material.uniforms.resolution.value.x = window.innerWidth;
+                        nebulaPlane.material.uniforms.resolution.value.y = window.innerHeight;
+                    }
+                }
+                if (targetingCamera && targetingRenderer) {
+                    const canvas = targetingRenderer.domElement; const width = canvas.clientWidth; const height = canvas.clientHeight;
+                    if (canvas.width !== width || canvas.height !== height) { targetingRenderer.setSize(width, height, false); targetingCamera.aspect = width / height; targetingCamera.updateProjectionMatrix(); if(targetingComposer) targetingComposer.setSize(width, height); }
+                }
+                if (miniCubeCamera && miniCubeRenderer) {
+                    const canvas = miniCubeRenderer.domElement; const width = canvas.clientWidth; const height = canvas.clientHeight;
+                    if (canvas.width !== width || canvas.height !== height) { miniCubeRenderer.setSize(width, height, false); miniCubeCamera.aspect = width / height; miniCubeCamera.updateProjectionMatrix(); }
+                }
+                if (stereoscopicBarsCanvas) { stereoscopicBarsCanvas.width = 400; stereoscopicBarsCanvas.height = 60; }
+                if (detailedSpectrumCanvas) { detailedSpectrumCanvas.width = window.innerWidth * 0.6; detailedSpectrumCanvas.height = 80; }
+            }, 100);
+        }
+
+const byID=id=>document.getElementById(id);
+const findRec=url=>records.find(q=>url&&url.endsWith(q.url.split('/').pop()));
+const cleanSongTitle=url=>findRec(url)?.name||'Reject Radio';
+const [cueSlug,offset]=location.hash.slice(1).split('/');
+const first=records.find(q=>q.id===cueSlug)||records[0];
+let seekAt=first.id===cueSlug&&isFinite(+offset)?Math.max(0,Math.min(1200,+offset)):0;
+const two=x=>String(x).padStart(2,'0');
+const stamp=n=>two(Math.floor(n/60))+':'+two(Math.floor(n%60));
+let lite=false,started=false,noticeID=0;
+function shufflePlaylist(){
+ const n=records.indexOf(first);
+ currentPlaylist=playlist.slice(n).concat(playlist.slice(0,n));currentTrackIndex=0;
+}
+function notify(s){
+ const box=byID('guestNotice');box.textContent=s;box.hidden=false;
+ clearTimeout(noticeID);noticeID=setTimeout(()=>box.hidden=true,4300)
+}
+function refreshTrack(url){
+ const item=findRec(url);
+ if(!item)return;
+ byID('slotNo').textContent=two(records.indexOf(item)+1);
+ byID('station-title').textContent=byID('audioTitle').textContent=item.name;
+ byID('moment').textContent='00:00';
+ byID('scrub').value=0;
+ byID('backPJ').href='../#song/'+item.id;
+ byID('station-pause').textContent='Pause'
+}
+function retryPlayback(e){
+ if(e.name==='AbortError')return;
+ byID('station-pause').textContent='Play';notify('Playback paused. Tap Play to resume.')
+}
+function handleAudioError(e){
+ if(e.target===activePlayer){byID('station-pause').textContent='Play';notify('Recording unavailable. Try Next.')}
+}
+function handleNewFrequencyClick(){
+ if(isIntroPhase||!activePlayer)return;
+ ctxAudio.resume();playNext(true)
+}
+function doPause(){if(activePlayer){if(activePlayer.paused){ctxAudio.resume();activePlayer.play().catch(retryPlayback)}else activePlayer.pause()}}
+function setupMediaSessionHandlers(){
+ const session=navigator.mediaSession;if(!session)return;
+ for(const [kind,fn] of Object.entries({play:()=>{if(activePlayer.paused)doPause()},pause:()=>activePlayer.pause(),nexttrack:handleNewFrequencyClick})){
+ try{session.setActionHandler(kind,fn)}catch{}
+ }
+}
+
+
+
+
+
+
+
+
+
+
+        function preloadNextTrack() {
+            if (currentTrackIndex >= currentPlaylist.length) shufflePlaylist();
+            if (preloadPlayer && currentPlaylist.length > 0) {
+                const nextUrl = currentPlaylist[currentTrackIndex];
+                preloadPlayer.src = nextUrl;
+                preloadPlayer.load();
+            }
+        }
+
+        function onSongEnd() { if (!isIntroPhase) playNext(true); }
+
+        function playNext(playFromStart = true, fadeIn = false) {
+            if (!preloadPlayer || !preloadPlayer.src) {
+                preloadNextTrack(); setTimeout(() => playNext(playFromStart, fadeIn), 500); return;
+            }
+            const playerToPlay = preloadPlayer; const playerToStop = activePlayer;
+            if (playFromStart) {playerToPlay.currentTime=seekAt;seekAt=0}
+            else {
+                const duration = playerToPlay.duration;
+                if (duration && duration > 10) playerToPlay.currentTime = Math.random() * (duration - 10);
+                else playerToPlay.currentTime = 0;
+            }
+
+            if (fadeIn) {
+                playerToPlay.volume = 0; playerToPlay.play().catch(retryPlayback);
+                let vol = 0;
+                const fadeInInterval = setInterval(() => {
+                    vol += 0.02; if (vol >= 1.0) { vol = 1.0; clearInterval(fadeInInterval); }
+                    playerToPlay.volume = vol;
+                }, 30);
+            } else {
+                playerToPlay.volume = 1; playerToPlay.play().catch(retryPlayback);
+            }
+            playerToStop.pause();
+            activePlayer = playerToPlay; preloadPlayer = playerToStop;
+            currentTrackIndex++; updateMediaSessionMetadata(activePlayer.src); preloadNextTrack();
+        }
+
+
+
+
+
+
+        function setupAudioNodes() {
+            if (hasAudioNodes) return true;
+            try {
+                ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = ctxAudio.createAnalyser();
+                analyser.fftSize = 256;
+                analyser.smoothingTimeConstant = 0.2;
+                musicPlayerA = document.createElement('audio'); musicPlayerB = document.createElement('audio'); fxPlayer = document.createElement('audio');
+                [musicPlayerA, musicPlayerB, fxPlayer].forEach(player => { player.crossOrigin = 'anonymous'; player.playsInline = true; player.preload = 'auto'; });
+                const sourceA = ctxAudio.createMediaElementSource(musicPlayerA); const sourceB = ctxAudio.createMediaElementSource(musicPlayerB);
+                sourceA.connect(analyser); sourceB.connect(analyser); analyser.connect(ctxAudio.destination);
+                musicPlayerA.addEventListener('ended', onSongEnd); musicPlayerB.addEventListener('ended', onSongEnd);
+                musicPlayerA.addEventListener('error', handleAudioError); musicPlayerB.addEventListener('error', handleAudioError);
+                activePlayer = musicPlayerA; preloadPlayer = musicPlayerB;
+                setupMediaSessionHandlers(); hasAudioNodes = true; if(!lite) requestAnimationFrame(unifiedRenderLoop); return true;
+            } catch (e) { console.error("Web Audio API Error:", e); return false; }
+        }
+        
+        function unlockAudio() {
+            if (ctxAudio && ctxAudio.state === 'suspended') { ctxAudio.resume(); }
+            document.removeEventListener('click', unlockAudio); document.removeEventListener('touchstart', unlockAudio); document.removeEventListener('keydown', unlockAudio);
+        }
+        
+        function startTicker() {
+            if (tickerIntervalId) clearInterval(tickerIntervalId);
+            if (!ticker) return;
+            ticker.textContent = tickerMessages[currentTickerMsgIndex]; ticker.classList.add('moving');
+            tickerIntervalId = setInterval(() => {
+                if (!ticker) return; currentTickerMsgIndex = (currentTickerMsgIndex + 1) % tickerMessages.length;
+                ticker.style.opacity = '0';
+                setTimeout(() => { if (ticker) { ticker.textContent = tickerMessages[currentTickerMsgIndex]; ticker.style.opacity = '1'; } }, 300);
+            }, 8000);
+        }
+        function stopTicker() {
+            if (tickerIntervalId) { clearInterval(tickerIntervalId); tickerIntervalId = null; }
+            if (ticker) { ticker.classList.remove('moving'); ticker.textContent = "// TRANSMISSION LOST //"; }
+        }
+
+        // ... (Intro Typing & Hacker Ticker logic same as before) ...
+        let introLineIndex = 0; let introCharPos = 0;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function showStatusMessage(message, override = false) { 
+             if (isIntroPhase || !statusMessagesDiv) return; if (statusMessageTimeoutId && !override) return;
+             clearTimeout(statusMessageTimeoutId); statusMessagesDiv.textContent = message || statusMessageList[Math.floor(Math.random() * statusMessageList.length)];
+             statusMessagesDiv.classList.add('visible');
+             statusMessageTimeoutId = setTimeout(() => { statusMessagesDiv.classList.remove('visible'); if (!override) setTimeout(showStatusMessage, 5000 + Math.random() * 10000); }, override ? 5000 : 4000);
+        }
+        function typeHackerMessage() { 
+             if (isIntroPhase || !hackerTickerTextElement) return;
+             if (currentHackerCharIndex < currentHackerMessage.length) {
+                 hackerTickerTextElement.innerHTML = currentHackerMessage.substring(0, currentHackerCharIndex + 1) + '<span class="cursor">█</span>';
+                 currentHackerCharIndex++; hackerTickerTimeoutId = setTimeout(typeHackerMessage, HACKER_TICKER_CHAR_DELAY);
+             } else {
+                 hackerTickerTextElement.innerHTML = currentHackerMessage + '<span class="cursor">█</span>';
+                 hackerTickerTimeoutId = setTimeout(() => {
+                     currentHackerMessage = hackerCodeSnippets[Math.floor(Math.random() * hackerCodeSnippets.length)];
+                     currentHackerCharIndex = 0; hackerTickerTextElement.innerHTML = '<span class="cursor">█</span>'; typeHackerMessage();
+                 }, HACKER_TICKER_MSG_DELAY);
+             }
+        }
+        function startHackerTicker() { if (hackerTickerTimeoutId) clearTimeout(hackerTickerTimeoutId); currentHackerMessage = hackerCodeSnippets[Math.floor(Math.random() * hackerCodeSnippets.length)]; currentHackerCharIndex = 0; if (hackerTickerTextElement) { hackerTickerTextElement.innerHTML = '<span class="cursor">█</span>'; typeHackerMessage(); } }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function transitionToRadio() {
+            isIntroPhase = false;
+            if (terminalSequenceIntervalId) clearInterval(terminalSequenceIntervalId);
+            if (introGlitchIntervalId) clearInterval(introGlitchIntervalId);
+
+            introDiv.style.opacity = '0'; setTimeout(() => { if (introDiv) introDiv.style.display = 'none'; }, 500);
+
+            // Show main UI elements
+            const elementsToShow = [visCanvas, onAirDiv, userProfileDiv, voteControlsContainer, musicMenu];
+            if(cfg.enableTargetingSystem) elementsToShow.push(targetingSystemDiv); else elementsToShow.push(miniCubeCanvas);
+            if (cfg.enable2DVisuals) elementsToShow.push(stereoscopicBarsCanvas, detailedSpectrumCanvas, cubeDataDiv, bottomRadarCanvas);
+            if (cfg.enableTitleTextEffects) elementsToShow.push(titleElement);
+            if (cfg.enableShapesAndPhysics) elementsToShow.push(dropShapeBtn);
+            if (cfg.enableAmbientUIText) elementsToShow.push(ticker, signalMeterElement, statusMessagesDiv, hackerTickerTextElement, spectrumDataTopDiv, spectrumDataBottomDiv, scoreCounterDiv);
+            
+            elementsToShow.forEach(el => { if(el) { el.style.display = (['signal-meter','user-profile','targeting-system','vote-controls-container','music-menu'].includes(el.id)) ? 'flex' : 'block'; requestAnimationFrame(() => el.style.opacity = '1'); } });
+
+            if (cfg.enableAmbientUIText) startTicker();
+            if (titleElement) titleElement.style.transition = 'opacity 0.5s ease-in, color 0.05s linear, text-shadow 0.05s linear';
+            
+            resize(); 
+            if(activePlayer) activePlayer.pause(); 
+            preloadNextTrack(); playNext(true);     
+            
+            radioStartTime = Date.now();
+            setInterval(() => { if (radioStartTime && userUptimeDisplay) { const elapsed = new Date(Date.now() - radioStartTime); userUptimeDisplay.textContent = elapsed.toISOString().substr(11, 8); } }, 1000);
+
+            if (cfg.enableShapesAndPhysics) startShapeDropping();
+            if (cfg.enableCelestialBodies) {
+                if (celestialSpawnIntervalId) clearInterval(celestialSpawnIntervalId); 
+                celestialSpawnIntervalId = setInterval(createCelestialBody, cfg.celestialSpawnIntervalMs); 
+                createCelestialBody(); 
+            }
+            selectNewTarget();
+        }
+
+
+
+
+
+
+
+
+
+
+
+        function usePlaceholderImage() {
+            userProfilePicCanvas.style.display = 'none';
+            userPlaceholderPic.style.display = 'block';
+        }
+        
+        // --- Power User Functions (Restored) ---
+
+
+
+
+
+
+
+
+
+
+
+
+function showSongPicker() {
+            songPickerList.innerHTML = ''; 
+            playlist.forEach((songUrl, index) => {
+                const songButton = document.createElement('button');
+                songButton.textContent = cleanSongTitle(songUrl); songButton.setAttribute('aria-current',String(cleanSongTitle(activePlayer.src)===songButton.textContent));
+                songButton.addEventListener('click', () => {
+                    currentTrackIndex = currentPlaylist.indexOf(songUrl); preloadNextTrack(); playNext(true, false); 
+                    if (activePlayer.paused) activePlayer.play();
+                    songPickerModal.style.display = 'none';
+                });
+                songPickerList.appendChild(songButton);
+            });
+            songPickerModal.style.display = 'flex';
+        }
+
+function updateMediaSessionMetadata(src){refreshTrack(src);
+            if ('mediaSession' in navigator) {
+                const trackTitle = cleanSongTitle(src);
+                navigator.mediaSession.metadata = new MediaMetadata({ title: trackTitle, artist: 'Reject Radio', album: 'Unauthorized Frequencies' });
+            }
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function initSettingsPanel() {
+            // -- Master Toggle Mapping (Reverse Lookup) --
+            const masterToggles = { 
+                'enable-title-effects-toggle': 'enableTitleTextEffects', 
+                'enable-shapes-toggle': 'enableShapesAndPhysics', 
+                'enable-terrain-toggle': 'enableTerrain', 
+                'enable-starfield-toggle': 'enableStarfield', 
+                'enable-nebula-toggle': 'enableNebula', 
+                'enable-celestials-toggle': 'enableCelestialBodies', 
+                'enable-3d-visuals-toggle': 'enable3DVisuals', 
+                'enable-2d-visuals-toggle': 'enable2DVisuals', 
+                'enable-ui-tickers-toggle': 'enableAmbientUIText', 
+                'enable-targeting-toggle': 'enableTargetingSystem',
+
+            };
+
+            // -- New Mission Profile Slider Logic --
+            const missionSlider = document.getElementById('mission-profile-slider');
+            const missionLabel = document.getElementById('mission-profile-label');
+            if (missionSlider) {
+                missionSlider.addEventListener('input', (e) => {
+                    const idx = parseInt(e.target.value);
+                    const modeName = presetNames[idx];
+                    const modeKey = presetKeys[idx];
+                    missionLabel.textContent = modeName;
+                    
+                    if (presets[modeKey]) {
+                        const overrides = presets[modeKey];
+                        
+                        for (const domId in masterToggles) {
+                            const configKey = masterToggles[domId];
+                            let newValue = true; // Default for FULL
+                            
+
+
+                            if (modeKey === 'MINIMAL') {
+                                if (['enableAmbientUIText'].includes(configKey)) newValue = true;
+                                else newValue = false;
+                            } 
+                            else if (modeKey !== 'FULL') {
+                                if (overrides.hasOwnProperty(configKey)) {
+                                    newValue = overrides[configKey];
+                                }
+                            }
+
+                            cfg[configKey] = newValue;
+                            
+                            const cb = document.getElementById(domId);
+                            if (cb) {
+                                cb.checked = newValue;
+                                cb.dispatchEvent(new Event('change')); 
+                            }
+                        }
+                        
+                        if (overrides.hasOwnProperty('starCount')) {
+                            cfg.starCount = overrides.starCount;
+                            const el = document.getElementById('star-count-slider');
+                            if(el) { el.value = cfg.starCount; el.dispatchEvent(new Event('input')); }
+                        }
+                        if (overrides.hasOwnProperty('bloomStrength')) {
+                            cfg.bloomStrength = overrides.bloomStrength;
+                            const el = document.getElementById('bloom-strength-slider');
+                            if(el) { el.value = cfg.bloomStrength; el.dispatchEvent(new Event('input')); }
+                        }
+                    }
+                });
+            }
+
+            const sliders = {
+                'bloom-strength-slider': { obj: cfg, key: 'bloomStrength', factor: 1, display: 'bloom-strength-value', toFixed: 2 },
+                'bloom-radius-slider': { obj: cfg, key: 'bloomRadius', factor: 1, display: 'bloom-radius-value', toFixed: 2 },
+                'bloom-threshold-slider': { obj: cfg, key: 'bloomThreshold', factor: 1, display: 'bloom-threshold-value', toFixed: 2 },
+                'aberration-amount-slider': { obj: cfg, key: 'aberrationAmount', factor: 1, display: 'aberration-amount-value', toFixed: 4 },
+                'gravity-slider': { obj: cfg, key: 'gravity', factor: 1, display: 'gravity-value', toFixed: 3 },
+                'bounciness-slider': { obj: cfg, key: 'bounceDampingY', factor: 1, display: 'bounciness-value', toFixed: 2 },
+                'drag-slider': { obj: cfg, key: 'dragXZ', factor: 1, display: 'drag-value', toFixed: 3 },
+                'hit-force-slider': { obj: cfg, key: 'hitForceMultiplier', factor: 1, display: 'hit-force-value', toFixed: 2 },
+                'kick-strength-base-slider': { obj: cfg, key: 'kickStrengthBase', factor: 1, display: 'kick-strength-base-value', toFixed: 2 },
+                'kick-strength-random-slider': { obj: cfg, key: 'kickStrengthRandom', factor: 1, display: 'kick-strength-random-value', toFixed: 2 },
+                'kick-strength-multiplier-slider': { obj: cfg, key: 'kickStrengthMultiplier', factor: 1, display: 'kick-strength-multiplier-value', toFixed: 1 },
+                'initial-velocity-slider': {obj: cfg, key: 'initialVelocityMax', factor: 1, display: 'initial-velocity-value', toFixed: 3},
+                'max-dropped-shapes-slider': {obj: cfg, key: 'maxDroppedObjects', factor: 1, display: 'max-dropped-shapes-value', toFixed: 0},
+                'shape-drop-interval-slider': {obj: cfg, key: 'shapeDropIntervalSeconds', factor: 1, display: 'shape-drop-interval-value', toFixed: 0},
+                'shape-plane-x-slider': {obj: cfg, key: 'shapePlaneExtentX', factor: 1, display: 'shape-plane-x-value', toFixed: 0 },
+                'shape-plane-z-slider': {obj: cfg, key: 'shapePlaneExtentZ', factor: 1, display: 'shape-plane-z-value', toFixed: 0 },
+                'mass-factor-slider': {obj: cfg, key: 'massFactor', factor: 1, display: 'mass-factor-value', toFixed: 1},
+                'shape-audio-threshold-slider': { obj: cfg, key: 'shapeAudioThreshold', factor: 1, display: 'shape-audio-threshold-value', toFixed: 0 },
+                'explosion-bass-slider': { obj: cfg, key: 'explosionBassThreshold', factor: 1, display: 'explosion-bass-value', toFixed: 0 },
+                'explosion-delta-slider': { obj: cfg, key: 'explosionDeltaThreshold', factor: 1, display: 'explosion-delta-value', toFixed: 0 },
+                'explosion-prob-slider': { obj: cfg, key: 'explosionProbability', factor: 1, display: 'explosion-prob-value', toFixed: 2 },
+                'explosion-size-slider': { obj: cfg, key: 'explosionParticleSize', factor: 1, display: 'explosion-size-value', toFixed: 2 },
+                'explosion-particles-slider': {obj: cfg, key: 'explosionParticleCount', factor: 1, display: 'explosion-particles-value', toFixed: 0},
+                'explosion-lifespan-slider': {obj: cfg, key: 'explosionParticleLifespan', factor: 1, display: 'explosion-lifespan-value', toFixed: 0},
+                'planet-explosion-particles-slider': {obj: cfg, key: 'planetExplosionParticleCount', factor: 1, display: 'planet-explosion-particles-value', toFixed: 0},
+                'planet-explosion-size-slider': {obj: cfg, key: 'planetExplosionParticleSize', factor: 1, display: 'planet-explosion-size-value', toFixed: 2},
+                'planet-explosion-lifespan-slider': {obj: cfg, key: 'planetExplosionLifespan', factor: 1, display: 'planet-explosion-lifespan-value', toFixed: 0},
+                'planet-explosion-velocity-slider': {obj: cfg, key: 'planetExplosionVelocity', factor: 1, display: 'planet-explosion-velocity-value', toFixed: 2},
+                'world-speed-slider': { obj: cfg, key: 'worldMoveSpeed', factor: 1, display: 'world-speed-value', toFixed: 3 },
+                'star-count-slider': { obj: cfg, key: 'starCount', factor: 1, display: 'star-count-value', toFixed: 0 },
+                'star-size-react-slider': {obj: cfg, key: 'starSizeReactivity', factor: 1, display: 'star-size-react-value', toFixed: 3},
+                'star-opacity-react-slider': {obj: cfg, key: 'starOpacityReactivity', factor: 1, display: 'star-opacity-react-value', toFixed: 2},
+                'nebula-speed-slider': { obj: cfg, key: 'nebulaAnimationSpeed', factor: 1, display: 'nebula-speed-value', toFixed: 2 },
+                'nebula-reactivity-slider': { obj: cfg, key: 'nebulaAudioReactivity', factor: 1, display: 'nebula-reactivity-value', toFixed: 2 },
+                'max-celestials-slider': {obj: cfg, key: 'maxCelestialBodies', factor: 1, display: 'max-celestials-value', toFixed: 0},
+                'celestial-interval-slider': {obj: cfg, key: 'celestialSpawnIntervalMs', factor: 1000, display: 'celestial-interval-value', toFixed: 0}, 
+                'sun-light-min-slider': {obj: cfg, key: 'sunLightMinIntensity', factor: 1, display: 'sun-light-min-value', toFixed: 1},
+                'sun-light-max-slider': {obj: cfg, key: 'sunLightMaxIntensity', factor: 1, display: 'sun-light-max-value', toFixed: 1},
+                'planet-size-min-slider': {obj: cfg, key: 'planetSizeMin', factor: 1, display: 'planet-size-min-value', toFixed: 1},
+                'planet-size-max-slider': {obj: cfg, key: 'planetSizeMax', factor: 1, display: 'planet-size-max-value', toFixed: 1},
+                'sun-size-min-slider': {obj: cfg, key: 'sunSizeMin', factor: 1, display: 'sun-size-min-value', toFixed: 1},
+                'sun-size-max-slider': {obj: cfg, key: 'sunSizeMax', factor: 1, display: 'sun-size-max-value', toFixed: 1},
+                'planet-emissive-react-slider': {obj: cfg, key: 'planetEmissiveReact', factor: 1, display: 'planet-emissive-react-value', toFixed: 2},
+                'planet-scale-react-slider': {obj: cfg, key: 'planetScaleReact', factor: 1, display: 'planet-scale-react-value', toFixed: 2},
+                'sun-light-pulse-slider': {obj: cfg, key: 'sunLightPulseMultiplier', factor: 1, display: 'sun-light-pulse-value', toFixed: 2},
+                'sun-scale-react-slider': {obj: cfg, key: 'sunScaleReact', factor: 1, display: 'sun-scale-react-value', toFixed: 2},
+                'planet-texture-speed-slider': {obj: cfg, key: 'planetTextureSpeed', factor: 1, display: 'planet-texture-speed-value', toFixed: 3},
+                'planet-noise-scale-slider': {obj: cfg, key: 'planetNoiseScale', factor: 1, display: 'planet-noise-scale-value', toFixed: 1},
+                'planet-wobble-x-slider': {obj: cfg, key: 'planetWobbleXMaxDeg', factor: 1, display: 'planet-wobble-x-value', toFixed: 1},
+                'planet-wobble-y-slider': {obj: cfg, key: 'planetWobbleYMaxDeg', factor: 1, display: 'planet-wobble-y-value', toFixed: 1},
+                'planet-wobble-speed-slider': {obj: cfg, key: 'planetWobbleSpeed', factor: 1, display: 'planet-wobble-speed-value', toFixed: 4},
+                'sun-texture-speed-slider': {obj: cfg, key: 'sunTextureSpeed', factor: 1, display: 'sun-texture-speed-value', toFixed: 3},
+                'sun-noise-scale-slider': {obj: cfg, key: 'sunNoiseScale', factor: 1, display: 'sun-noise-scale-value', toFixed: 1},
+                'sun-emissive-react-slider': {obj: cfg, key: 'sunEmissiveReact', factor: 1, display: 'sun-emissive-react-value', toFixed: 2},
+                'line-height-slider': {obj: cfg, key: 'lineMaxHeight', factor: 1, display: 'line-height-value', toFixed: 1},
+                'line-glitch-slider': {obj: cfg, key: 'lineGlitchAmount', factor: 1, display: 'line-glitch-value', toFixed: 2},
+                'orb-max-scale-slider': {obj: cfg, key: 'orbMaxScale', factor: 1, display: 'orb-max-scale-value', toFixed: 1},
+                'orb-min-scale-slider': {obj: cfg, key: 'orbMinScale', factor: 1, display: 'orb-min-scale-value', toFixed: 2},
+                'title-glow-react-slider': {obj: cfg, key: 'titleGlowReactivity', factor: 1, display: 'title-glow-react-value', toFixed: 1},
+                'title-scale-react-slider': {obj: cfg, key: 'titleScaleReactivity', factor: 1, display: 'title-scale-react-value', toFixed: 0},
+                'title-jitter-mult-slider': {obj: cfg, key: 'titleJitterMultiplier', factor: 1, display: 'title-jitter-mult-value', toFixed: 1},
+                'title-wobble-slider': {obj: cfg, key: 'titleWobbleAmount', factor: 1, display: 'title-wobble-value', toFixed: 2},
+                'title-aberration-mult-slider': {obj: cfg, key: 'titleAberrationMultiplier', factor: 1, display: 'title-aberration-mult-value', toFixed: 1}
+            };
+
+            for (const sliderId in sliders) {
+                const slider = document.getElementById(sliderId);
+                const display = document.getElementById(sliders[sliderId].display);
+                if (slider && display) {
+                    slider.value = sliders[sliderId].obj[sliders[sliderId].key] / (sliders[sliderId].factor || 1);
+                    display.textContent = parseFloat(slider.value).toFixed(sliders[sliderId].toFixed);
+                    slider.addEventListener('input', (event) => {
+                        const value = parseFloat(event.target.value) * (sliders[sliderId].factor || 1);
+                        sliders[sliderId].obj[sliders[sliderId].key] = value;
+                        display.textContent = (value / (sliders[sliderId].factor || 1)).toFixed(sliders[sliderId].toFixed);
+                        if (sliders[sliderId].key === 'shapeDropIntervalSeconds' || sliders[sliderId].key === 'celestialSpawnIntervalMs') { 
+                            startShapeDropping(); 
+                            if(celestialSpawnIntervalId) clearInterval(celestialSpawnIntervalId);
+                            celestialSpawnIntervalId = setInterval(createCelestialBody, cfg.celestialSpawnIntervalMs);
+                        }
+                        if (sliders[sliderId].key === 'starCount') { if(particles) scene.remove(particles); createStarfield(); }
+                    });
+                }
+            }
+            // Master toggles logic same as before...
+            for (const toggleId in masterToggles) {
+                const checkbox = document.getElementById(toggleId);
+                if (checkbox) {
+                    checkbox.checked = cfg[masterToggles[toggleId]];
+                    checkbox.addEventListener('change', (event) => {
+                        cfg[masterToggles[toggleId]] = event.target.checked;
+                        if (masterToggles[toggleId] === 'enableStarfield') { if(particles) particles.visible = cfg.enableStarfield; }
+                        if (masterToggles[toggleId] === 'enableNebula') { if(nebulaPass) nebulaPass.enabled = cfg.enableNebula; }
+                        if (masterToggles[toggleId] === 'enableTargetingSystem') { targetingSystemDiv.style.display = cfg.enableTargetingSystem ? 'block' : 'none'; miniCubeCanvas.style.display = cfg.enableTargetingSystem ? 'none' : 'block'; }
+                        if (masterToggles[toggleId] === 'enableCelestialBodies') { if(cfg.enableCelestialBodies) { if(celestialSpawnIntervalId) clearInterval(celestialSpawnIntervalId); celestialSpawnIntervalId = setInterval(createCelestialBody, cfg.celestialSpawnIntervalMs); if(celestialBodies.length < cfg.maxCelestialBodies) createCelestialBody(); } else { if(celestialSpawnIntervalId) clearInterval(celestialSpawnIntervalId); celestialBodies.forEach(body => { if(body.light) body.mesh.remove(body.light); scene.remove(body.mesh); }); celestialBodies.length = 0; } }
+                        if (masterToggles[toggleId] === 'enableShapesAndPhysics') { if(cfg.enableShapesAndPhysics) { startShapeDropping(); if(dropShapeBtn) dropShapeBtn.style.display = 'block'; } else { if(shapeDropIntervalId) clearInterval(shapeDropIntervalId); droppableObjects.forEach(obj => { if(obj.parent) obj.parent.remove(obj); }); droppableObjects.length = 0; if(dropShapeBtn) dropShapeBtn.style.display = 'none'; } }
+                        if (masterToggles[toggleId] === 'enableAmbientUIText') { const elements = [ticker, signalMeterElement, statusMessagesDiv, hackerTickerTextElement, spectrumDataTopDiv, spectrumDataBottomDiv, scoreCounterDiv]; elements.forEach(el => { if(el) el.style.display = cfg.enableAmbientUIText ? (el === signalMeterElement ? 'flex' : 'block') : 'none'; }); if(cfg.enableAmbientUIText) { startTicker(); startHackerTicker(); setTimeout(showStatusMessage, 3000); } else { stopTicker(); if(hackerTickerTimeoutId) clearTimeout(hackerTickerTimeoutId); if(statusMessageTimeoutId) clearTimeout(statusMessageTimeoutId); } }
+                        if (masterToggles[toggleId] === 'enable2DVisuals') { const canvases = [stereoscopicBarsCanvas, detailedSpectrumCanvas, cubeDataDiv, bottomRadarCanvas]; canvases.forEach(c => { if(c) c.style.display = cfg.enable2DVisuals ? 'block' : 'none'; }); }
+                        if (masterToggles[toggleId] === 'enable3DVisuals') { if(waveformLine3D) waveformLine3D.visible = cfg.enable3DVisuals; if(frequencyOrbsGroup) frequencyOrbsGroup.visible = cfg.enable3DVisuals; }
+                        if (masterToggles[toggleId] === 'enableTitleTextEffects') { if(titleElement) titleElement.style.display = cfg.enableTitleTextEffects ? 'block' : 'none'; }
+                        if (masterToggles[toggleId] === 'enableTerrain') { if (terrainGroup) terrainGroup.visible = cfg.enableTerrain; }
+                        
+
+
+
+
+
+                    });
+                }
+            }
+            
+            if (onAirDiv && settingsPanel) {
+                // Toggle menu on button click
+                onAirDiv.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    settingsPanel.classList.toggle('visible');
+                });
+
+                // Prevent clicks inside the panel from closing it
+                settingsPanel.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                });
+
+                // Close menu when clicking anywhere else
+                document.addEventListener('click', () => {
+                    if (settingsPanel.classList.contains('visible')) {
+                        settingsPanel.classList.remove('visible');
+                    }
+                });
+            }
+
+            if (closeSettingsBtn && settingsPanel) closeSettingsBtn.addEventListener('click', () => settingsPanel.classList.remove('visible'));
+        }
+
+
+        // --- Three.js Setup ---
+        function initThreeJS() {
+            scene = new THREE.Scene();
+            worldGroup = new THREE.Group(); 
+            scene.add(worldGroup);
+            shapeContainerGroup = new THREE.Group(); 
+            scene.add(shapeContainerGroup);
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 2.5, 7); // Slightly higher camera for terrain view
+            camera.lookAt(0, 0, 0);
+
+            renderer = new THREE.WebGLRenderer({ canvas: visCanvas, alpha: false, antialias: false }); 
+            renderer.autoClear = false; 
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); 
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+            initEnvironmentMap(); 
+
+            // --- Nebula Scene ---
+            if (cfg.enableNebula !== false) {
+                nebulaScene = new THREE.Scene();
+                nebulaCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+                const nebulaGeometry = new THREE.PlaneGeometry(2, 2);
+                const nebulaMaterial = new THREE.ShaderMaterial({ vertexShader: nebulaVertexShader, fragmentShader: nebulaFragmentShader, uniforms: { resolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) }, time: { value: 0.0 }, audioReactiveIntensity: { value: 0.0 } } });
+                nebulaPlane = new THREE.Mesh(nebulaGeometry, nebulaMaterial);
+                nebulaScene.add(nebulaPlane);
+            }
+
+            // --- Composer Setup (Upgrade) ---
+            composer = new THREE.EffectComposer(renderer);
+            const mainRenderPass = new THREE.RenderPass(scene, camera);
+            composer.addPass(mainRenderPass);
+
+            // Bloom
+            if (cfg.bloomStrength > 0) {
+                bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
+                bloomPass.threshold = cfg.bloomThreshold; bloomPass.strength = cfg.bloomStrength; bloomPass.radius = cfg.bloomRadius;
+                composer.addPass(bloomPass);
+            }
+
+            // Aberration
+            aberrationPass = new THREE.ShaderPass(AberrationShader);
+            composer.addPass(aberrationPass);
+
+            // CRT / Film Grain Shader (NEW)
+            crtPass = new THREE.ShaderPass({
+                uniforms: { "tDiffuse": { value: null }, "time": { value: 0 } },
+                vertexShader: crtVertexShader,
+                fragmentShader: crtFragmentShader
+            });
+            composer.addPass(crtPass);
+
+
+            // --- Retro Terrain (Replaces Ground Plane) ---
+            // Creating a grid of lines that moves
+            const geometryTerrain = new THREE.PlaneGeometry(120, 120, 60, 60);
+            const materialTerrain = new THREE.MeshBasicMaterial({ 
+                color: 0x00ff00, 
+                wireframe: true, 
+                transparent: true, 
+                opacity: 0 // Start invisible
+            });
+            terrainMesh = new THREE.Mesh(geometryTerrain, materialTerrain);
+            terrainMesh.rotation.x = -Math.PI / 2;
+            terrainMesh.position.y = -3.0;
+            
+            // Store original positions for animation
+            const posAttribute = geometryTerrain.attributes.position;
+            const originalPositions = [];
+            for (let i = 0; i < posAttribute.count; i++) {
+                originalPositions.push(posAttribute.getZ(i)); // Z in plane geometry becomes Y in world
+            }
+            terrainMesh.userData.originalPositions = originalPositions;
+            terrainMesh.userData.flashOpacity = 0; // Initialize flash state
+            
+            worldGroup.add(terrainMesh);
+            terrainGroup = worldGroup;
+            terrainGroup.visible = cfg.enableTerrain;
+
+
+            if (cfg.enableStarfield) createStarfield(); 
+
+            // --- Lighting Upgrade ---
+            ambientLight = new THREE.AmbientLight(0x404040, 0.5); 
+            scene.add(ambientLight);
+
+            // Hemisphere light for better gradients
+            hemisphereLight = new THREE.HemisphereLight(0x0000ff, 0x00ff00, 0.4);
+            scene.add(hemisphereLight);
+            
+            directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(2, 5, 2).normalize();
+            directionalLight.castShadow = true;
+            scene.add(directionalLight);
+
+            pointLight = new THREE.PointLight(0x00ff00, 0.8, 40, 2);
+            pointLight.position.set(0, 2.5, 1.5);
+            pointLight.castShadow = true;
+            scene.add(pointLight);
+
+            if (cfg.enable3DVisuals) {
+                // (Waveform & Orbs retained)
+                const linePoints = []; const lineLength = 15;
+                for (let i = 0; i < bufferLength; i++) linePoints.push(new THREE.Vector3((i / (bufferLength -1)) * lineLength - (lineLength / 2) , 0, 0));
+                const lineGeometry = new THREE.BufferGeometry().setFromPoints(linePoints);
+                const lineMaterial = new THREE.LineBasicMaterial({ color: 0x00ff00, linewidth: 3.0 });
+                waveformLine3D = new THREE.Line(lineGeometry, lineMaterial);
+                waveformLine3D.position.set(0, 2.8, -3);
+                scene.add(waveformLine3D);
+
+                frequencyOrbsGroup = new THREE.Group();
+                const orbRadius = 0.1; const orbSpacing = 0.35; const totalOrbsWidth = (orbRadius * 2 + orbSpacing) * NUM_3D_ORBS;
+                for (let i = 0; i < NUM_3D_ORBS; i++) {
+                    const orbGeometry = new THREE.SphereGeometry(orbRadius, 8, 6); 
+                    const orbMaterial = new THREE.MeshPhongMaterial({ color: 0x008800, emissive: 0x001100, specular: 0x222222, shininess: 30, transparent: true, opacity: 0.7 });
+                    const orbMesh = new THREE.Mesh(orbGeometry, orbMaterial);
+                    orbMesh.position.x = (i * (orbRadius * 2 + orbSpacing)) - (totalOrbsWidth / 2) + orbRadius;
+                    orbMesh.castShadow = true; threeDOrbs.push(orbMesh); frequencyOrbsGroup.add(orbMesh);
+                }
+                frequencyOrbsGroup.position.set(0, -8.0, -10); scene.add(frequencyOrbsGroup);
+            }
+
+            if (cfg.enableCelestialBodies) createCelestialBody();
+            
+            visCanvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); if(shapeDropIntervalId) clearInterval(shapeDropIntervalId); if(celestialSpawnIntervalId) clearInterval(celestialSpawnIntervalId); }, false);
+            visCanvas.addEventListener('webglcontextrestored', () => { initThreeJS(); }, false);
+        }
+        
+        // --- Helpers ---
+        function cleanUpMesh(obj) { if (!obj) return; if (obj.geometry) obj.geometry.dispose(); if (obj.material) { if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose()); else obj.material.dispose(); } if (obj.children) obj.children.forEach(child => cleanUpMesh(child)); }
+        
+        // --- Game Object Creation (Shapes, Explosions, Targets) same as before, with updated textures/materials implicit via config ---
+        function startShapeDropping() {
+            if (!cfg.enableShapesAndPhysics) {
+                if (shapeDropIntervalId) clearInterval(shapeDropIntervalId);
+                droppableObjects.forEach(obj => { if(obj.parent) obj.parent.remove(obj); cleanUpMesh(obj); });
+                droppableObjects.length = 0;
+                return;
+            }
+            if (shapeDropIntervalId) clearInterval(shapeDropIntervalId);
+            createDroppableShape(); 
+            shapeDropIntervalId = setInterval(() => {
+                createDroppableShape();
+            }, cfg.shapeDropIntervalSeconds * 1000);
+        }
+
+        // --- UPGRADED DROPPABLE SHAPES (High Fidelity Artifacts) ---
+        function createDroppableShape() {
+            if (droppableObjects.length >= cfg.maxDroppedObjects) { const oldest = droppableObjects.shift(); if(oldest.parent) oldest.parent.remove(oldest); cleanUpMesh(oldest); }
+            
+            let geometry, shapeType;
+            const shapeRoll = Math.random();
+            let currentSize = baseObjectSideLength * (0.8 + Math.random() * 0.7);
+            
+            // Choose complex geometry
+            if (shapeRoll < 0.20) {
+                shapeType = 'quantum_crate'; // Beveled Box
+                geometry = new THREE.BoxGeometry(currentSize, currentSize, currentSize);
+            } else if (shapeRoll < 0.40) {
+                shapeType = 'data_orb'; // Icosahedron (Crystal)
+                geometry = new THREE.IcosahedronGeometry(currentSize * 0.6, 0); 
+            } else if (shapeRoll < 0.60) {
+                shapeType = 'obelisk'; // Tall Pyramid
+                geometry = new THREE.ConeGeometry(currentSize * 0.5, currentSize * 1.5, 4);
+            } else if (shapeRoll < 0.80) {
+                shapeType = 'relic'; // Torus Knot
+                geometry = new THREE.TorusKnotGeometry(currentSize * 0.4, currentSize * 0.1, 64, 8);
+            } else {
+                shapeType = 'capsule'; // Octahedron
+                geometry = new THREE.OctahedronGeometry(currentSize * 0.6, 0);
+            }
+            
+            // High Quality Physical Material
+            const hue = Math.random();
+            const color = new THREE.Color().setHSL(hue, 0.8, 0.5);
+            const emissiveColor = new THREE.Color().setHSL(hue, 1.0, 0.2);
+            
+            const material = new THREE.MeshPhysicalMaterial({
+                color: color,
+                emissive: emissiveColor,
+                emissiveIntensity: 0.5,
+                metalness: 0.8,
+                roughness: 0.2,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.1,
+                transparent: true,
+                opacity: 0.9,
+                side: THREE.DoubleSide
+            });
+
+            const newShape = new THREE.Mesh(geometry, material); 
+            newShape.castShadow = true;
+            newShape.receiveShadow = true;
+
+            // Add Wireframe Overlay for "Cyberpunk" look
+            const wireframeGeo = new THREE.WireframeGeometry(geometry);
+            const wireframeMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3 });
+            const wireframe = new THREE.LineSegments(wireframeGeo, wireframeMat);
+            // Slightly scale up wireframe to prevent z-fighting
+            if (shapeType !== 'relic') wireframe.scale.set(1.02, 1.02, 1.02);
+            newShape.add(wireframe);
+
+            // Add inner glowing core for specific shapes
+            if (shapeType === 'quantum_crate' || shapeType === 'data_orb') {
+                const coreGeo = (shapeType === 'quantum_crate') ? new THREE.BoxGeometry(currentSize*0.5, currentSize*0.5, currentSize*0.5) : new THREE.IcosahedronGeometry(currentSize*0.3, 1);
+                const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+                const core = new THREE.Mesh(coreGeo, coreMat);
+                newShape.add(core);
+            }
+
+            newShape.position.set((Math.random() - 0.5) * cfg.shapePlaneExtentX * 0.8, respawnHeight, (Math.random() - 0.5) * cfg.shapePlaneExtentZ * 0.8 - (cfg.shapePlaneExtentZ / 4));
+            newShape.userData = { 
+                velocityY: 0, 
+                velocityX: (Math.random()-0.5)*cfg.initialVelocityMax, 
+                velocityZ: (Math.random()-0.5)*cfg.initialVelocityMax, 
+                rotVelX: (Math.random()-0.5)*0.1, 
+                rotVelZ: (Math.random()-0.5)*0.1, 
+                shapeType: shapeType, 
+                baseSize: currentSize 
+            };
+            
+            shapeContainerGroup.add(newShape); 
+            droppableObjects.push(newShape);
+        }
+
+        function createExplosion(worldPosition, color, isPlanet = false) { /* Retained */ 
+            const particleCount = isPlanet ? cfg.planetExplosionParticleCount : cfg.explosionParticleCount;
+            if (explosionParticlesArray.length > 8) { const old = explosionParticlesArray.shift(); scene.remove(old); cleanUpMesh(old); }
+            const geometry = new THREE.BufferGeometry(); const positions = new Float32Array(particleCount * 3); const velocities = [];
+            const directionVector = new THREE.Vector3();
+            for (let i = 0; i < particleCount; i++) {
+                positions[i*3] = worldPosition.x; positions[i*3+1] = worldPosition.y; positions[i*3+2] = worldPosition.z;
+                directionVector.set(Math.random()-0.5, Math.random()-0.5, Math.random()-0.5).normalize().multiplyScalar(Math.random() * (isPlanet ? cfg.planetExplosionVelocity : 0.45));
+                velocities.push(directionVector.x, directionVector.y, directionVector.z);
+            }
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const material = new THREE.PointsMaterial({ color: color || 0xffffff, size: isPlanet ? cfg.planetExplosionParticleSize : cfg.explosionParticleSize, transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending, sizeAttenuation: true, depthTest: false });
+            const explosion = new THREE.Points(geometry, material);
+            explosion.userData = { velocities: velocities, lifespan: isPlanet ? cfg.planetExplosionLifespan : cfg.explosionParticleLifespan, age: 0 };
+            scene.add(explosion); explosionParticlesArray.push(explosion);
+        }
+
+        function createStarfield() {
+            if (particles) scene.remove(particles); 
+            particleGeometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(cfg.starCount * 3);
+            const colors = new Float32Array(cfg.starCount * 3);
+            
+            const vFOV = THREE.MathUtils.degToRad(camera.fov);
+            const heightAtDepth = 2 * starfieldDepth * Math.tan(vFOV / 2) * camera.aspect; 
+            const ySpread = heightAtDepth * 1.2; 
+
+            for (let i = 0; i < cfg.starCount; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * starfieldDepth * 1.5;
+                positions[i * 3 + 1] = (Math.random() - 0.5) * ySpread + camera.position.y;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * starfieldDepth;
+                const randomColor = new THREE.Color();
+                randomColor.setHSL(Math.random() * 0.4 + 0.33, 0.8, 0.6);
+                colors[i*3] = randomColor.r;
+                colors[i*3+1] = randomColor.g;
+                colors[i*3+2] = randomColor.b;
+            }
+            particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            particleGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            particleMaterial = new THREE.PointsMaterial({
+                size: 0.035, vertexColors: true, transparent: true,
+                opacity: 0.75, blending: THREE.AdditiveBlending
+            });
+            particles = new THREE.Points(particleGeometry, particleMaterial);
+            particles.renderOrder = -1; 
+            scene.add(particles);
+        }
+
+        function createTargetMesh(type) {
+            let geometry;
+            let mesh;
+            const size = 1.0;
+            
+            const bodyMat = new THREE.MeshPhysicalMaterial({
+                color: 0x00ffff,
+                emissive: 0x00ffff,
+                emissiveIntensity: 0.2,
+                metalness: 0.9,
+                roughness: 0.1,
+                clearcoat: 1.0,
+                transparent: true,
+                opacity: 0.3,
+                envMap: targetEnvMap,
+                side: THREE.DoubleSide
+            });
+            const wireframeMat = new THREE.LineBasicMaterial({ color: 0x00ffff, transparent: true, opacity: 0.7 });
+
+            if (type === 'planet' || type === 'sun' || type === 'ringedPlanet') {
+                geometry = new THREE.IcosahedronGeometry(size * 0.5, 2); // Higher detail sphere
+            } else if (type === 'pyramid') {
+                geometry = new THREE.OctahedronGeometry(size * 0.5, 0);
+            } else if (type === 'ufo') {
+                const ufoGroup = new THREE.Group();
+                const bodyGeo = new THREE.ConeGeometry(size * 0.6, size * 0.2, 8); 
+                const domeGeo = new THREE.SphereGeometry(size * 0.25, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+                
+                const bodyWireframe = new THREE.LineSegments(new THREE.EdgesGeometry(bodyGeo), wireframeMat);
+                ufoGroup.add(bodyWireframe);
+                const domeWireframe = new THREE.LineSegments(new THREE.EdgesGeometry(domeGeo), wireframeMat);
+                domeWireframe.position.y = size * 0.1;
+                ufoGroup.add(domeWireframe);
+                ufoGroup.add(new THREE.Mesh(bodyGeo, bodyMat));
+                const domeMesh = new THREE.Mesh(domeGeo, bodyMat);
+                domeMesh.position.y = size * 0.1;
+                ufoGroup.add(domeMesh);
+                const ringGeo = new THREE.TorusGeometry(size*0.7, size*0.02, 2, 16);
+                const ringMat = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
+                const ring = new THREE.Mesh(ringGeo, ringMat);
+                ring.rotation.x = Math.PI/2;
+                ufoGroup.add(ring);
+                ufoGroup.scale.set(1.1, 1.1, 1.1);
+                return ufoGroup;
+            } else { 
+                geometry = new THREE.IcosahedronGeometry(size * 0.5, 0);
+            }
+            const targetGroup = new THREE.Group();
+            const bodyMesh = new THREE.Mesh(geometry, bodyMat);
+            const wireframe = new THREE.LineSegments(new THREE.WireframeGeometry(geometry), wireframeMat);
+            targetGroup.add(bodyMesh);
+            targetGroup.add(wireframe);
+            targetGroup.scale.set(1.1, 1.1, 1.1);
+            return targetGroup;
+        }
+
+        const targetTypes = ['planet', 'sun', 'ringedPlanet', 'pyramid', 'ufo', 'dataCube'];
+        function selectNewTarget() {
+             const newIndex = Math.floor(Math.random() * targetTypes.length);
+             currentTargetType = targetTypes[newIndex];
+             if(targetNameDiv) targetNameDiv.textContent = `TARGET: ${currentTargetType.toUpperCase()}`;
+             if (currentTargetMesh && targetingScene) targetingScene.remove(currentTargetMesh);
+             currentTargetMesh = createTargetMesh(currentTargetType);
+             if(targetingScene) targetingScene.add(currentTargetMesh);
+        }
+
+        function createCelestialBody() {
+            if (celestialBodies.length >= cfg.maxCelestialBodies) return;
+            const typeRoll = Math.random();
+            let bodyType = typeRoll < 0.05 ? "sun" : typeRoll < 0.15 ? "planet" : typeRoll < 0.25 ? "ringedPlanet" : typeRoll < 0.50 ? "pyramid" : typeRoll < 0.75 ? "dataCube" : "ufo"; 
+            let geometry, material, light, bodyMesh;
+            const size = (bodyType === "sun") ? cfg.sunSizeMin + Math.random() * (cfg.sunSizeMax - cfg.sunSizeMin) : cfg.planetSizeMin + Math.random() * (cfg.planetSizeMax - cfg.planetSizeMin);
+
+            if (bodyType === 'pyramid' || bodyType === 'dataCube') {
+                 const baseColor = (bodyType === 'pyramid') ? new THREE.Color(0xffaa00) : new THREE.Color(0x00ffff);
+                 geometry = (bodyType === 'pyramid') ? new THREE.OctahedronGeometry(size, 0) : new THREE.IcosahedronGeometry(size, 0);
+                 material = new THREE.MeshPhysicalMaterial({ color: baseColor, metalness: 0.9, roughness: 0.1, envMap: targetEnvMap, emissive: baseColor, emissiveIntensity: 0.5, transparent: true, opacity: 0, clearcoat: 1.0 });
+                 bodyMesh = new THREE.Mesh(geometry, material);
+                 const wireGeo = new THREE.WireframeGeometry(geometry);
+                 const wireMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
+                 const wireframe = new THREE.LineSegments(wireGeo, wireMat); wireframe.scale.set(1.05,1.05,1.05); bodyMesh.add(wireframe);
+            } else if (bodyType === 'ufo') {
+                 const ufoGroup = new THREE.Group();
+                 const bodyGeo = new THREE.ConeGeometry(size, size * 0.4, 8);
+                 const bodyMat = new THREE.MeshStandardMaterial({ color: 0xaaaaaa, metalness: 0.95, roughness: 0.2, envMap: targetEnvMap, transparent: true, opacity: 0 });
+                 const topBody = new THREE.Mesh(bodyGeo, bodyMat); ufoGroup.add(topBody);
+                 const bottomBody = new THREE.Mesh(bodyGeo, bodyMat); bottomBody.rotation.x = Math.PI; bottomBody.position.y = -size * 0.2; ufoGroup.add(bottomBody);
+                 const domeGeo = new THREE.SphereGeometry(size * 0.4, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+                 const domeMat = new THREE.MeshStandardMaterial({ color: 0x00ffff, metalness: 0.8, roughness: 0.1, emissive: 0x00ffff, emissiveIntensity: 0.8, envMap: targetEnvMap, transparent: true, opacity: 0 });
+                 const dome = new THREE.Mesh(domeGeo, domeMat); dome.position.y = size * 0.2; ufoGroup.add(dome);
+                 const ringGeo = new THREE.TorusGeometry(size*0.8, size*0.05, 2, 8);
+                 const ringMat = new THREE.MeshBasicMaterial({ color: 0x00ff00, transparent: true, opacity: 0 });
+                 const ring = new THREE.Mesh(ringGeo, ringMat); ring.rotation.x = Math.PI/2; ufoGroup.add(ring); ufoGroup.userData.ring = ring;
+                 bodyMesh = ufoGroup;
+            } else { 
+                geometry = new THREE.SphereGeometry(size, 64, 64); 
+
+                if (bodyType === "sun") {
+                    const sunColor = new THREE.Color().setHSL(Math.random() * 0.1 + 0.05, 0.9, 0.6);
+                    material = new THREE.ShaderMaterial({ 
+                        uniforms: { time: { value: 0.0 }, baseColor: { value: sunColor }, noiseScale: { value: cfg.sunNoiseScale }, audioReactiveIntensity: { value: 0.0 }, damage: { value: 0.0 } },
+                        vertexShader: sunVertexShader, fragmentShader: sunFragmentShader, transparent: true, opacity: 0
+                    });
+                    light = new THREE.PointLight(sunColor, cfg.sunLightMinIntensity, size * 20 + 200, 1.5); light.castShadow = false; 
+                } else { 
+                    const planetBaseColor = new THREE.Color().setHSL(Math.random(), 0.6, 0.4 + Math.random() * 0.2);
+                    material = new THREE.ShaderMaterial({
+                        uniforms: { time: { value: 0.0 }, baseColor: { value: planetBaseColor }, noiseScale: { value: cfg.planetNoiseScale }, audioReactiveIntensity: { value: 0.0 }, damage: { value: 0.0 } },
+                        vertexShader: planetVertexShader, fragmentShader: planetFragmentShader, transparent: true, opacity: 0
+                    });
+                    const atmosGeo = new THREE.SphereGeometry(size * 1.2, 32, 32);
+                    const atmosMat = new THREE.ShaderMaterial({
+                         uniforms: { glowColor: { value: new THREE.Color(0x00aaff) }, intensity: { value: 0.7 } },
+                         vertexShader: atmosphereVertexShader, fragmentShader: atmosphereFragmentShader,
+                         side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false
+                    });
+                    const atmosMesh = new THREE.Mesh(atmosGeo, atmosMat);
+                    bodyMesh = new THREE.Mesh(geometry, material);
+                    bodyMesh.add(atmosMesh);
+                }
+                if(!bodyMesh) bodyMesh = new THREE.Mesh(geometry, material); 
+                if (light) bodyMesh.add(light); 
+                
+                if (bodyType === "ringedPlanet") {
+                    const ringInnerRadius = size * 1.3; const ringOuterRadius = size * (1.8 + Math.random() * 0.5);
+                    const ringGeometry = new THREE.TorusGeometry(ringOuterRadius, (ringOuterRadius - ringInnerRadius) * 0.3, 2, 64); 
+                    const ringMaterial = new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(Math.random(), 0.5, 0.8), side: THREE.DoubleSide, roughness: 0.4, metalness: 0.6, transparent: true, opacity: 0 });
+                    const ringMesh = new THREE.Mesh(ringGeometry, ringMaterial);
+                    ringMesh.rotation.x = Math.PI / 2 + (Math.random() - 0.5) * 0.5; ringMesh.rotation.y = (Math.random() - 0.5) * 0.5;
+                    bodyMesh.add(ringMesh);
+                }
+            }
+            bodyMesh.userData.type = bodyType; bodyMesh.userData.baseSize = size; 
+            bodyMesh.userData.wobbleOffsetX = Math.random() * Math.PI * 2; bodyMesh.userData.wobbleOffsetY = Math.random() * Math.PI * 2; bodyMesh.userData.wobblePhaseOffset = Math.random() * Math.PI * 2; bodyMesh.userData.opacity = 0;
+            
+            bodyMesh.position.set((Math.random() - 0.5) * cfg.celestialMaxXYSpread, (Math.random() - 0.5) * cfg.celestialMaxXYSpread * 0.5 + camera.position.y, CELESTIAL_SPAWN_Z_MIN + Math.random() * (CELESTIAL_SPAWN_Z_MAX - CELESTIAL_SPAWN_Z_MIN));
+            celestialBodies.push({ mesh: bodyMesh, light: light, speed: 0.04 + Math.random() * 0.08 });
+            scene.add(bodyMesh);
+        }
+
+        function createGlitchText(position) {
+            const text = glitchyJapaneseChars[Math.floor(Math.random() * glitchyJapaneseChars.length)];
+            const textElement = document.createElement('div');
+            textElement.className = 'glitch-text';
+            textElement.textContent = text;
+            glitchTextContainer.appendChild(textElement);
+            activeGlitchTexts.push({ element: textElement, position: position.clone(), lifespan: 60 });
+        }
+
+        function fireLaserProjectile(direction, startPosition) {
+            if (!camera) return;
+            const LASER_SPEED = 2.0;
+            const LASER_LIFESPAN = 120; 
+            const geometry = new THREE.SphereGeometry(0.08, 8, 4);
+            const material = new THREE.MeshBasicMaterial({ color: 0x99ff99, blending: THREE.AdditiveBlending, depthTest: false, });
+            const laserMesh = new THREE.Mesh(geometry, material);
+            laserMesh.scale.z = 4;
+            
+            // Start at the exact unprojected tap location
+            laserMesh.position.copy(startPosition);
+            laserMesh.lookAt(laserMesh.position.clone().add(direction));
+            
+            const velocity = direction.clone().multiplyScalar(LASER_SPEED);
+            const projectile = { mesh: laserMesh, velocity: velocity, life: LASER_LIFESPAN, };
+            laserProjectiles.push(projectile);
+            scene.add(laserMesh);
+        }
+
+        function onCanvasClick(event) {
+            if (isIntroPhase || !camera) return;
+            
+            // Handle pointer/touch/mouse coordinates reliably
+            let clientX = event.clientX;
+            let clientY = event.clientY;
+            
+            if (clientX === undefined && event.changedTouches && event.changedTouches.length > 0) {
+                clientX = event.changedTouches[0].clientX;
+                clientY = event.changedTouches[0].clientY;
+            }
+
+            mouse.x = (clientX / window.innerWidth) * 2 - 1;
+            mouse.y = - (clientY / window.innerHeight) * 2 + 1;
+            
+            raycaster.setFromCamera(mouse, camera);
+            
+            // Unproject mouse coordinates to just behind the near plane to get an exact spawn position
+            const startPosition = new THREE.Vector3(mouse.x, mouse.y, -0.9).unproject(camera);
+            
+            fireLaserProjectile(raycaster.ray.direction.clone(), startPosition);
+        }
+
+        // --- Unified Render Loop ---
+        function unifiedRenderLoop() {
+            requestAnimationFrame(unifiedRenderLoop);
+            if (!renderer || document.hidden || lite) return;
+
+            if (!hasAudioNodes || !analyser || !ctxAudio || ctxAudio.state !== 'running') {
+                 if(renderer && cfg.enableNebula && nebulaPlane) {
+                    nebulaPlane.material.uniforms.time.value += cfg.nebulaAnimationSpeed * 0.01;
+                    renderer.clear(); renderer.render(nebulaScene, nebulaCamera);
+                 }
+                return;
+            }
+            if (!dataArray) return;
+            
+            analyser.getByteFrequencyData(dataArray);
+
+            const bassBins = 32; let bassSum = 0; const actualBassBins = Math.min(bassBins, bufferLength); for (let i = 0; i < actualBassBins; i++) { bassSum += dataArray[i]; } const currentBassLevel = actualBassBins > 0 ? bassSum / actualBassBins : 0; const bassDelta = currentBassLevel - lastBassLevel;
+            let volumeSum = 0; for (let i = 0; i < bufferLength; i++) { volumeSum += dataArray[i]; } const averageVolume = bufferLength > 0 ? volumeSum / bufferLength : 0;
+            let trebleSum = 0; const trebleStartBin = Math.floor(bufferLength / 2); for (let i = trebleStartBin; i < bufferLength; i++) { trebleSum += dataArray[i]; } const currentTrebleLevel = (bufferLength - trebleStartBin) > 0 ? trebleSum / (bufferLength - trebleStartBin) : 0;
+            const currentTime = Date.now() * 0.001;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            // --- Update Terrain (Config Gated) ---
+            if (cfg.enableTerrain && terrainMesh && terrainMesh.geometry) {
+                const positions = terrainMesh.geometry.attributes.position;
+                const original = terrainMesh.userData.originalPositions;
+                const time = currentTime * 0.5;
+                const noiseScale = 0.1;
+                const heightScale = 3.0 * (averageVolume / 255); 
+
+                for (let i = 0; i < positions.count; i++) {
+                    const x = positions.getX(i);
+                    const y = positions.getY(i); 
+                    const noiseVal = simplex.noise2D(x * noiseScale, (y - time * 10) * noiseScale);
+                    positions.setZ(i, original[i] + noiseVal * heightScale);
+                }
+                positions.needsUpdate = true;
+                
+                // Flash Logic
+                if (Math.random() < 0.005 || (currentBassLevel > 235 && Math.random() < 0.15)) {
+                    terrainMesh.userData.flashOpacity = 0.6 + Math.random() * 0.4;
+                }
+                terrainMesh.userData.flashOpacity *= 0.9;
+                if (terrainMesh.userData.flashOpacity < 0.01) terrainMesh.userData.flashOpacity = 0;
+                
+                terrainMesh.material.opacity = terrainMesh.userData.flashOpacity;
+                terrainMesh.material.color.setHSL((120 + currentBassLevel)/360, 1.0, 0.5);
+            }
+
+            // --- Update Projectiles & Collisions ---
+            for (let i = laserProjectiles.length - 1; i >= 0; i--) {
+                const projectile = laserProjectiles[i];
+                projectile.mesh.position.add(projectile.velocity);
+                projectile.life--;
+                let hit = false;
+                for (let j = celestialBodies.length - 1; j >= 0; j--) {
+                    const body = celestialBodies[j];
+                    const distance = projectile.mesh.position.distanceTo(body.mesh.position);
+                    const hitRadius = body.mesh.userData.baseSize * 1.2; 
+                    if (distance < hitRadius) {
+                        const type = body.mesh.userData.type;
+                        let isCorrectTarget = (type === currentTargetType);
+                        if (currentTargetType === 'planet' && type === 'ringedPlanet') isCorrectTarget = true;
+                        
+                        if (isCorrectTarget) {
+                            score++;
+                            if (scoreCounterDiv) scoreCounterDiv.textContent = `TARGETS DESTROYED: ${score}`;
+                            if (userScoreDisplay) userScoreDisplay.textContent = score;
+                            showStatusMessage('// TARGET_CONFIRMED: ' + type.toUpperCase(), true);
+                            selectNewTarget();
+                        }
+                        createGlitchText(body.mesh.position);
+                        let explosionColor = new THREE.Color(0xffffff); 
+                        if (body.mesh.isGroup) {
+                            const childMesh = body.mesh.children.find(c => c.isMesh && c.material);
+                            if (childMesh && childMesh.material.color) explosionColor = childMesh.material.color.clone();
+                        } else if (body.mesh.material) {
+                            if (body.mesh.material.isShaderMaterial) explosionColor = body.mesh.material.uniforms.baseColor.value.clone();
+                            else if (body.mesh.material.color) explosionColor = body.mesh.material.color.clone();
+                        }
+                        createExplosion(body.mesh.position, explosionColor, true);
+                        if (body.light) body.mesh.remove(body.light);
+                        scene.remove(body.mesh);
+                        cleanUpMesh(body.mesh);
+                        celestialBodies.splice(j, 1);
+                        projectile.life = 0; hit = true; break; 
+                    }
+                }
+                if (projectile.life <= 0) { scene.remove(projectile.mesh); laserProjectiles.splice(i, 1); }
+            }
+            
+            // --- Update Glitch Text ---
+            for (let i = activeGlitchTexts.length - 1; i >= 0; i--) {
+                const textData = activeGlitchTexts[i]; textData.lifespan--;
+                if (textData.lifespan <= 0) { glitchTextContainer.removeChild(textData.element); activeGlitchTexts.splice(i, 1); }
+                else {
+                    const screenPos = textData.position.clone().project(camera);
+                    const x = (screenPos.x * 0.5 + 0.5) * window.innerWidth;
+                    const y = (-screenPos.y * 0.5 + 0.5) * window.innerHeight;
+                    textData.element.style.left = `${x}px`; textData.element.style.top = `${y}px`; textData.element.style.opacity = textData.lifespan / 60;
+                    if(Math.random() > 0.5) textData.element.textContent = glitchyJapaneseChars[Math.floor(Math.random() * glitchyJapaneseChars.length)];
+                }
+            }
+
+
+            if (!isIntroPhase) {
+                // Post-process updates
+                if(bloomPass) { bloomPass.strength = cfg.bloomStrength; bloomPass.radius = cfg.bloomRadius; bloomPass.threshold = cfg.bloomThreshold; }
+                if(aberrationPass) aberrationPass.uniforms['amount'].value = cfg.aberrationAmount + (currentBassLevel / 255) * 0.003;
+                if(crtPass) crtPass.uniforms['time'].value = currentTime;
+                if(nebulaPlane) { nebulaPlane.material.uniforms.time.value += cfg.nebulaAnimationSpeed * 0.01; nebulaPlane.material.uniforms.audioReactiveIntensity.value = (averageVolume/255) * cfg.nebulaAudioReactivity; }
+
+                if (cfg.enableStarfield && particles && particleGeometry) {
+                    const particlePositions = particleGeometry.attributes.position.array;
+                    const ySpread = 80; 
+                    for (let i = 0; i < particlePositions.length; i += 3) {
+                        particlePositions[i+2] += cfg.worldMoveSpeed * 1.8; 
+                        if (particlePositions[i+2] > camera.position.z + starfieldDepth / 2 ) {
+                            particlePositions[i+2] -= starfieldDepth * (1 + Math.random()*0.1); 
+                            particlePositions[i] = (Math.random() - 0.5) * starfieldDepth * 1.5;
+                            particlePositions[i+1] = (Math.random() - 0.5) * ySpread + camera.position.y;
+                        }
+                    }
+                    particleGeometry.attributes.position.needsUpdate = true;
+                    particles.rotation.y += 0.00008 * (averageVolume / 100 + 0.3);
+                }
+
+                if(cfg.enableCelestialBodies) {
+                    for (let i = celestialBodies.length - 1; i >= 0; i--) {
+                        const body = celestialBodies[i];
+                        body.mesh.position.z += body.speed;
+                        
+                        if (body.mesh.userData.opacity < 1) {
+                            body.mesh.userData.opacity += 0.01;
+                            body.mesh.traverse(child => { if (child.material) child.material.opacity = body.mesh.userData.opacity; });
+                        }
+
+                        if (body.mesh.material && body.mesh.material.isShaderMaterial) {
+                            body.mesh.material.uniforms.time.value = currentTime;
+                            body.mesh.material.uniforms.audioReactiveIntensity.value = currentBassLevel / 255;
+                            const type = body.mesh.userData.type;
+                            if(type === 'sun') body.mesh.scale.setScalar(1.0 + (currentBassLevel/255)*0.1);
+                        }
+                        
+                        const wobbleFactor = Math.max(0.1, 1 / body.mesh.userData.baseSize); 
+                        body.mesh.rotation.x = Math.sin(body.mesh.userData.wobbleOffsetX + currentTime * cfg.planetWobbleSpeed) * 0.05;
+                        body.mesh.rotation.y += 0.002;
+
+                        if (body.mesh.position.z > camera.position.z + starfieldDepth * 0.75) { 
+                             if (body.light) body.mesh.remove(body.light); scene.remove(body.mesh); cleanUpMesh(body.mesh); celestialBodies.splice(i, 1);
+                        }
+                    }
+                }
+
+                // --- RESTORED: 3D Visualizers (Line & Orbs) ---
+                if (cfg.enable3DVisuals) {
+                    if (waveformLine3D) {
+                        const positions = waveformLine3D.geometry.attributes.position;
+                        const lineMaxHeight = cfg.lineMaxHeight;
+                        for (let i = 0; i < bufferLength; i++) {
+                            const yPos = (dataArray[i] / 255) * lineMaxHeight - (lineMaxHeight / 2) + (Math.random() - 0.5) * cfg.lineGlitchAmount;
+                            positions.setY(i, yPos);
+                        }
+                        positions.needsUpdate = true;
+                        waveformLine3D.material.color.setHSL((120 + currentBassLevel * 1.5) / 360, 1.0, 0.65);
+                    }
+                    if (threeDOrbs.length > 0) {
+                        const maxOrbScale = cfg.orbMaxScale;
+                        const minOrbScale = cfg.orbMinScale;
+                        for (let i = 0; i < NUM_3D_ORBS; i++) {
+                            if (threeDOrbs[i]) {
+                                const orb = threeDOrbs[i];
+                                const audioValue = dataArray[i * 2] || 0;
+                                const targetScale = Math.max(minOrbScale, Math.pow(audioValue / 255, 0.7) * maxOrbScale);
+                                orb.scale.set(targetScale, targetScale, targetScale);
+
+                                const orbHue = (120 + currentBassLevel * 1.5 + (i / NUM_3D_ORBS * 120)) % 360;
+                                orb.material.color.setHSL(orbHue / 360, 0.8, 0.35 + (audioValue / 255) * 0.45);
+                                orb.material.emissive.setHSL(orbHue / 360, 0.7, (audioValue / 255) * 0.2);
+                            }
+                        }
+                    }
+                }
+
+                // --- RESTORED: Full Shape Physics ---
+                if(cfg.enableShapesAndPhysics) {
+                    for (let i = droppableObjects.length - 1; i >= 0; i--) {
+                        const obj = droppableObjects[i];
+                        if (obj && shapeContainerGroup) { 
+                            const massEffect = obj.userData.massEffectScale || 1;
+                            obj.userData.velocityY += cfg.gravity * massEffect;
+                            obj.position.y += obj.userData.velocityY;
+
+                            obj.userData.velocityX *= cfg.dragXZ;
+                            obj.userData.velocityZ *= cfg.dragXZ;
+                            obj.position.x += obj.userData.velocityX;
+                            obj.position.z += obj.userData.velocityZ;
+
+                            let exploded = false;
+                            // Check bounds
+                            if (Math.abs(obj.position.x) > cfg.shapePlaneExtentX || Math.abs(obj.position.z) > cfg.shapePlaneExtentZ) {
+                                const worldPos = new THREE.Vector3(); obj.getWorldPosition(worldPos); 
+                                createExplosion(worldPos, obj.material.color.clone());
+                                shapeContainerGroup.remove(obj); cleanUpMesh(obj); droppableObjects.splice(i, 1);
+                                exploded = true; continue;
+                            }
+                            
+                            let objectRadius = obj.userData.baseSize / 2;
+                            if (obj.userData.shapeType === 'cone') objectRadius = obj.geometry.parameters.radius;
+                            else if (obj.userData.shapeType === 'cylinder') objectRadius = obj.geometry.parameters.radiusTop;
+
+                            // Dynamic ground level based on terrain at that x,z (approximate) or fixed plane
+                            const conceptualGroundY = -2.0 + shapeContainerGroup.position.y; // -2.0 matches older physics logic
+
+                            if (obj.position.y <= conceptualGroundY + objectRadius) {
+                                obj.position.y = conceptualGroundY + objectRadius;
+                                
+                                // Rotational Drag/Bounce Logic
+                                obj.userData.rotVelX = (Math.random() - 0.5) * 0.2;
+                                obj.userData.rotVelZ = (Math.random() - 0.5) * 0.2;
+
+                                if (currentBassLevel > cfg.explosionBassThreshold && Math.abs(bassDelta) > cfg.explosionDeltaThreshold && Math.random() < cfg.explosionProbability) {
+                                    const worldPos = new THREE.Vector3(); obj.getWorldPosition(worldPos);
+                                    createExplosion(worldPos, obj.material.color.clone());
+                                    shapeContainerGroup.remove(obj); cleanUpMesh(obj); droppableObjects.splice(i, 1);
+                                    exploded = true; continue;
+                                } else {
+                                    let audioForceFactor = 0;
+                                    if (currentBassLevel > cfg.shapeAudioThreshold) {
+                                        audioForceFactor = (currentBassLevel - cfg.shapeAudioThreshold) / (255 - cfg.shapeAudioThreshold);
+                                    }
+                                    const hitForce = audioForceFactor * cfg.hitForceMultiplier / massEffect; 
+                                    if (currentBassLevel > cfg.shapeAudioThreshold) {
+                                        obj.userData.velocityY = hitForce;
+                                    } else {
+                                        obj.userData.velocityY *= -cfg.bounceDampingY * 0.4;
+                                        if (Math.abs(obj.userData.velocityY) < 0.0005) obj.userData.velocityY = 0;
+                                    }
+
+                                    if (currentBassLevel > cfg.shapeAudioThreshold + 20) {
+                                        const kickStrength = audioForceFactor * cfg.kickStrengthBase + (Math.random() * cfg.kickStrengthRandom * audioForceFactor);
+                                        obj.userData.velocityX += (Math.random() - 0.5) * kickStrength * cfg.kickStrengthMultiplier / massEffect; 
+                                        obj.userData.velocityZ += (Math.random() - 0.5) * kickStrength * cfg.kickStrengthMultiplier / massEffect; 
+                                    }
+                                }
+                            }
+                            if (obj.position.y < conceptualGroundY - 1.0 && !exploded) { 
+                                const worldPos = new THREE.Vector3(); obj.getWorldPosition(worldPos);
+                                createExplosion(worldPos, obj.material.color.clone());
+                                shapeContainerGroup.remove(obj); cleanUpMesh(obj); droppableObjects.splice(i, 1);
+                                continue;
+                            }
+
+                            obj.rotation.x += obj.userData.rotVelX + (obj.userData.velocityZ * 0.9);
+                            obj.rotation.z += obj.userData.rotVelZ - (obj.userData.velocityX * 0.9);
+                            obj.rotation.y += 0.0015 + (averageVolume / 18000);
+                            
+                            obj.userData.rotVelX *= 0.95;
+                            obj.userData.rotVelZ *= 0.95;
+
+                            const emissiveIntensity = Math.min(currentBassLevel / 200, 0.5); 
+                            obj.material.emissiveIntensity = emissiveIntensity;
+                            obj.material.emissive.set(obj.material.color).multiplyScalar(0.5); 
+                        }
+                    }
+                }
+                
+                // Explosion particles update
+                for (let i = explosionParticlesArray.length - 1; i >= 0; i--) {
+                    const explosion = explosionParticlesArray[i];
+                    explosion.userData.age += 16;
+                    const positions = explosion.geometry.attributes.position;
+                    const velocities = explosion.userData.velocities;
+                    for (let j = 0; j < positions.count; j++) {
+                        velocities[j * 3 + 1] -= 0.0004; 
+                        velocities[j * 3] *= 0.99; velocities[j * 3 + 1] *= 0.99; velocities[j * 3 + 2] *= 0.99;
+                        positions.array[j * 3] += velocities[j * 3]; positions.array[j * 3 + 1] += velocities[j * 3 + 1]; positions.array[j * 3 + 2] += velocities[j * 3 + 2];
+                    }
+                    positions.needsUpdate = true;
+                    explosion.material.opacity = 1.0 - (explosion.userData.age / explosion.userData.lifespan);
+                    if (explosion.userData.age >= explosion.userData.lifespan || explosion.material.opacity <=0) {
+                        scene.remove(explosion); explosionParticlesArray.splice(i, 1); cleanUpMesh(explosion);
+                    }
+                }
+
+                // Update Targeting System Animation
+                if (currentTargetMesh && cfg.enableTargetingSystem) {
+                    const targetScale = 1.1 + (currentBassLevel / 255) * 0.3;
+                    currentTargetMesh.scale.set(targetScale, targetScale, targetScale);
+                    currentTargetMesh.rotation.x += 0.003 + (bassDelta / 2000);
+                    currentTargetMesh.rotation.y += 0.004 + (averageVolume / 8000);
+                    currentTargetMesh.rotation.z += 0.001 + (currentTrebleLevel / 15000);
+                    
+                    if(currentTargetMesh.userData.ring) {
+                         currentTargetMesh.userData.ring.rotation.z -= 0.05;
+                    }
+                }
+                
+                // Update Mini Cube Animation (Fallback)
+                if (reactiveMiniCube && !cfg.enableTargetingSystem) {
+                    const cubeScale = 1 + (currentBassLevel / 255) * 0.5;
+                    reactiveMiniCube.scale.set(cubeScale, cubeScale, cubeScale);
+                    reactiveMiniCube.rotation.x += 0.003;
+                    reactiveMiniCube.rotation.y += 0.004;
+                    reactiveMiniCube.material.emissiveIntensity = currentBassLevel / 255 * 0.8;
+                }
+
+                 // Title Animation (WITH GLITCHING RESTORED)
+                if (cfg.enableTitleTextEffects && titleElement) {
+                    const glitch = currentBassLevel > 140; 
+                    const intensity = Math.min(0.25, currentBassLevel / 300);
+                    const hue = glitch ? Math.random()*360 : 120;
+                    const glow = Math.min(50 + currentBassLevel/2, 255);
+                    titleElement.style.textShadow = `1px 0 red, -1px 0 cyan, 0 1px blue, 0 -1px lime, 0 0 ${glow}px hsl(${hue},100%,50%), 0 0 ${glow*2}px hsl(${hue},100%,50%)`;
+                    titleElement.style.transform = `translate(-50%, -50%) scale(${1 + currentBassLevel / 800})`;
+                    titleElement.style.color = `hsl(${hue},100%,50%)`;
+
+                    // Glitch Character Swap Logic
+                    if (glitch && Math.random() < 0.3) {
+                         let newText = "";
+                         const baseText = "REJECT RADIO";
+                         for(let i=0; i<baseText.length; i++) {
+                             // Randomly replace characters
+                             newText += (Math.random() < 0.4) ? glitchChars[Math.floor(Math.random() * glitchChars.length)] : baseText[i];
+                         }
+                         titleElement.textContent = newText;
+                         isTitleGlitched = true;
+                    } else if (isTitleGlitched && !glitch) {
+                         titleElement.textContent = "REJECT RADIO";
+                         isTitleGlitched = false;
+                    }
+                }
+                
+                // 2D Canvas Drawing
+                if(cfg.enable2DVisuals) {
+                    if (ctxStereo && stereoscopicBarsCanvas) { 
+                        const W = stereoscopicBarsCanvas.width; const H = stereoscopicBarsCanvas.height; const barCount = 32; const barWidth = W / (barCount * 1.5); const barSpacing = barWidth * 0.5;
+                        ctxStereo.clearRect(0, 0, W, H);
+                        for (let i = 0; i < barCount; i++) {
+                            const audioVal = dataArray[Math.floor(i * (bufferLength / barCount))] || 0;
+                            const barHeight = (audioVal / 255) * H; const x = i * (barWidth + barSpacing); const y = H - barHeight;
+                            ctxStereo.fillStyle = `hsla(${(120 + i*5) % 360}, 100%, 50%, 0.7)`; ctxStereo.fillRect(x, y, barWidth, barHeight);
+                        }
+                    }
+                    if (ctxDetailedSpectrum && detailedSpectrumCanvas) {
+                        const W = detailedSpectrumCanvas.width; const H = detailedSpectrumCanvas.height; const numBars = analyser.frequencyBinCount; const barWidth = W / numBars;
+                        ctxDetailedSpectrum.clearRect(0, 0, W, H);
+                        for (let i = 0; i < numBars; i++) {
+                            const barHeight = (dataArray[i] / 255) * H; const x = i * barWidth; const y = H - barHeight;
+                            ctxDetailedSpectrum.fillStyle = `hsla(${(200 + i * 3) % 360}, 100%, 50%, 0.8)`; ctxDetailedSpectrum.fillRect(x, y, barWidth -1 , barHeight);
+                        }
+                    }
+                    if (ctxBottomRadar && bottomRadarCanvas) {
+                        const W = bottomRadarCanvas.width; const H = bottomRadarCanvas.height; const centerX = W / 2; const centerY = H / 2; const maxRadius = Math.min(centerX, centerY) * 0.9;
+                        ctxBottomRadar.clearRect(0, 0, W, H);
+                        ctxBottomRadar.strokeStyle = `hsla(120, 100%, 50%, 0.6)`; ctxBottomRadar.lineWidth = 1.5; 
+                        ctxBottomRadar.beginPath(); ctxBottomRadar.arc(centerX, centerY, maxRadius, 0, Math.PI * 2); ctxBottomRadar.stroke();
+                        radarSweepAngle += (0.01 + (averageVolume / 255) * 0.03);
+                        ctxBottomRadar.beginPath(); ctxBottomRadar.moveTo(centerX, centerY);
+                        ctxBottomRadar.lineTo(centerX + Math.cos(radarSweepAngle) * maxRadius, centerY + Math.sin(radarSweepAngle) * maxRadius);
+                        ctxBottomRadar.stroke();
+                    }
+                }
+
+                if(cfg.enableAmbientUIText) {
+                    if (spectrumDataTopDiv) spectrumDataTopDiv.textContent = `FLUX: ${(currentBassLevel * 123.456).toFixed(0)} Hz`;
+                    if (spectrumDataBottomDiv) spectrumDataBottomDiv.textContent = `SCAN: ${(currentTrebleLevel * 0.087).toFixed(4)} KHz`;
+                    if (cubeDataDiv) { cubeDataDiv.innerHTML = `VECTOR: ${(averageVolume * 1.23).toFixed(3)}<br>MATRIX: ${(currentBassLevel / 255 * 99).toFixed(2)}%`; }
+                    if (!isIntroPhase && cfg.enableAmbientUIText) { const numActiveBars = Math.max(0, Math.min(5, Math.ceil(averageVolume / 45))); signalBars.forEach((bar, index) => { bar.classList.remove('active', 'level-1', 'level-2', 'level-3', 'level-4', 'level-5'); if (index < numActiveBars) { bar.classList.add('active'); bar.classList.add(`level-${index + 1}`); } }); }
+                }
+            } 
+
+            // --- RENDER ---
+            renderer.clear();
+            if (cfg.enableNebula && nebulaPlane) renderer.render(nebulaScene, nebulaCamera);
+            if (composer && !isIntroPhase) {
+                renderer.clearDepth(); composer.render();
+            }
+            if (cfg.enableTargetingSystem && targetingComposer && !isIntroPhase) targetingComposer.render();
+            else if (miniCubeRenderer && !isIntroPhase) miniCubeRenderer.render(miniCubeScene, miniCubeCamera);
+
+            lastBassLevel = currentBassLevel;
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+        // Changed to pointerdown for precise, instant mobile tap and crosshair alignment
+        visCanvas.addEventListener('pointerdown', onCanvasClick);
+        
+        // Updated Canvas Interactions to use pointerdown for consistency (Applying Logic to UI)
+
+
+
+
+
+        newFrequencyBtn.addEventListener('click', () => handleNewFrequencyClick());
+        reconnectBtn.addEventListener('click', () => {
+            signalLostOverlay.style.display = 'none';
+            if(activePlayer&&activePlayer.paused) doPause();
+        });
+
+        
+        stereoscopicBarsCanvas.addEventListener('pointerdown', (e) => { 
+            e.preventDefault();
+            if (isIntroPhase || !activePlayer) return; 
+            stereoBarClickCount++; 
+            if (stereoBarClickCount >= 5) { showStatusMessage(`// NOW PLAYING: ${cleanSongTitle(activePlayer.src)}`, true); stereoBarClickCount = 0; } 
+        });
+        
+        targetNameDiv.addEventListener('pointerdown', (e) => { 
+            e.preventDefault();
+            if (isIntroPhase) return; 
+            targetNameClickCount++; 
+            if (targetNameClickCount >= 5) { showSongPicker(); targetNameClickCount = 0; } 
+        });
+
+        songPickerCloseBtn.addEventListener('click', () => songPickerModal.style.display = 'none');
+        if (upvoteBtn && downvoteBtn) {
+            const handleVote = () => { if (score > 0) { score--; if(scoreCounterDiv) scoreCounterDiv.textContent = `TARGETS DESTROYED: ${score}`; if(userScoreDisplay) userScoreDisplay.textContent = score; } };
+            upvoteBtn.addEventListener('click', handleVote); downvoteBtn.addEventListener('click', handleVote);
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+function initControls(){
+ for(const p of [musicPlayerA,musicPlayerB]){
+  for(const k of ['play','pause','loadedmetadata','timeupdate','seeked']){
+   p.addEventListener(k,()=>{
+    if(p!==activePlayer)return;
+    byID('station-pause').textContent=p.paused?'Play':'Pause';
+    if(k==='loadedmetadata'&&p.currentTime>=p.duration-.05)p.currentTime=0;
+    if(isFinite(p.duration)&&p.duration>0){
+     const seek=byID('scrub');seek.max=p.duration;
+     if(!seek.matches(':active'))seek.value=p.currentTime;
+     byID('moment').textContent=stamp(p.currentTime)+' / '+stamp(p.duration);
+     seek.setAttribute('aria-valuetext',byID('moment').textContent)
+    }
+   })
+  }
+ }
+ byID('scrub').oninput=e=>{if(activePlayer&&isFinite(activePlayer.duration))activePlayer.currentTime=Number(e.target.value)};
+ byID('station-pause').onclick=doPause;
+ byID('station-queue').onclick=()=>{showSongPicker();songPickerList.querySelector('[aria-current="true"]')?.focus()};
+ songPickerModal.setAttribute('role','dialog');songPickerModal.setAttribute('aria-label','Full songs');
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&songPickerModal.style.display==='flex'){songPickerModal.style.display='none';byID('station-queue').focus();return}
+  if(e.code==='Space'&&!e.repeat&&!e.target.closest('input,button,select,textarea,a')&&songPickerModal.style.display!=='flex'){e.preventDefault();doPause()}
+ });
+ for(const id of ['station-pause','new-frequency-btn','station-queue','play3d','playAudio'])byID(id).addEventListener('click',e=>{if(e.detail)e.currentTarget.blur()});
+ songPickerList.addEventListener('click',e=>{if(e.target.closest('button'))byID('station-queue').focus()});
+ window.addEventListener('pagehide',()=>{activePlayer?.pause()})
+}
+function audioPage(){
+ lite=true;document.body.classList.add('quiet');isIntroPhase=false;
+ introDiv.remove();byID('listening').hidden=false;musicMenu.style.display='flex';
+ preloadNextTrack();playNext(true)
+}
+function launch(music){
+ if(started)return;
+ started=true;lite=music;
+ if(!setupAudioNodes()){started=false;notify('Audio needs a supported browser. Please try again.');return}
+ ctxAudio.resume().catch(retryPlayback);initControls();
+ byID('backPJ').hidden=false;
+ if(lite){audioPage();return}
+ try{
+  initThreeJS();initTargetingSystem();initMiniCube();
+  usernameDisplay.textContent='GUEST';usePlaceholderImage();
+  document.body.classList.add('live');
+  transitionToRadio();introDiv.inert=true;
+ }catch(e){
+  console.warn('Visual mode unavailable',e.message);
+  document.body.classList.remove('live');
+  audioPage();notify('Visuals unavailable on this device. Music only is playing.')
+ }
+}
+byID('recordNumber').textContent=two(records.indexOf(first)+1)+' / 08';
+byID('cue').textContent=first.name;byID('entryTime').textContent=stamp(seekAt);
+byID('play3d').onclick=()=>launch(false);byID('playAudio').onclick=()=>launch(true);
+shufflePlaylist();initSettingsPanel();resize();
+function physicalKey(el,label,fn){
+ el.setAttribute('role','button');el.tabIndex=0;
+ el.setAttribute('aria-label',label);el.title=label;
+ if(fn)el.onclick=fn;
+ el.onkeydown=e=>{if(e.key==='Enter'||e.code==='Space'){e.preventDefault();e.stopPropagation();el.click()}}
+}
+physicalKey(onAirDiv,'Station settings');
+physicalKey(bottomRadarCanvas,'Show or hide playback controls',()=>{
+ document.body.classList.toggle('hideTransport');
+ bottomRadarCanvas.setAttribute('aria-expanded',String(!document.body.classList.contains('hideTransport')))
+});
+bottomRadarCanvas.setAttribute('aria-expanded','true');
+bottomRadarCanvas.setAttribute('aria-controls','music-menu');
+onAirDiv.addEventListener('click',()=>{document.body.classList.remove('hideTransport');bottomRadarCanvas.setAttribute('aria-expanded','true')});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&settingsPanel.classList.contains('visible')){settingsPanel.classList.remove('visible');onAirDiv.focus()}
+});
+
+const canvasTest=document.createElement('canvas');
+const testContext=window.WebGLRenderingContext&&window.THREE&&(canvasTest.getContext('webgl2')||canvasTest.getContext('webgl'));
+if(testContext)testContext.getExtension('WEBGL_lose_context')?.loseContext();
+if(!testContext){
+ byID('play3d').hidden=true;byID('context').textContent='The 3D view is unavailable here. Hear all eight songs in music only mode.'
+}
+
+
+    }; // End window.onload
+    </script>
+</body>
+</html>
