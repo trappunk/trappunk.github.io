@@ -6798,8 +6798,8 @@ async function armRecord(){
    try{
     if(!ac.audioWorklet||!window.AudioWorkletNode)throw Error('Processor fallback');
     if(!captureModule){
-      const src=URL.createObjectURL(new Blob(['('+captureKernel.toString()+')()'],{type:'text/javascript'}));
-      captureModule=ac.audioWorklet.addModule(src).finally(()=>URL.revokeObjectURL(src))
+      const tape='('+captureKernel.toString()+')()';const src=location.protocol==='file:'?'data:text/javascript;charset=utf-8,'+encodeURIComponent(tape):URL.createObjectURL(new Blob([tape],{type:'text/javascript'}));
+      captureModule=ac.audioWorklet.addModule(src).finally(()=>{if(src.startsWith('blob:'))URL.revokeObjectURL(src)})
     }
     await captureModule;
     if(printState!==st)return;
@@ -13213,9 +13213,9 @@ function pjLiveControls(api,bank){
  const pick=(id,lab,items)=>'<label title="'+lab+'"><select id="'+id+'" aria-label="'+lab+'">'+items.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('')+'</select>'+down+'</label>';
  const text=(k,t)=>{const o=el(k);if(o.textContent!==String(t))o.textContent=t},press=(o,t)=>o.setAttribute('aria-pressed',String(t));
  const buttons=api.pads;
- let enabled=false,warmup=null,node=null,analyser=null,sendNow=null,wait=[],route='Ready',reader=false;
- let kit=0,focus=18,notes=false,picked=0,token=1,selected=0,playing=false,write=false,slot=0,playhead=-1,slots=Array(16).fill(null),undo=[],queued=-1,crunch=0,drawTask=0,freeze=0;
- let drag=null,shapeAt=0,lastShape=0,lastDown=0,vel=1,gateMS=0,panicTick=0;
+ let enabled=false,warmup=null,node=null,analyser=null,sendNow=null,wait=[],route='Ready';
+ let kit=0,focus=18,notes=false,picked=0,token=1,selected=0,playing=false,write=false,slot=0,playhead=-1,slots=Array(16).fill(null),undo=[],drawTask=0,freeze=0;
+ let drag=null,shapeAt=0,lastShape=0;
  const held=new Map(),lit=new Uint8Array(9),flashTimers=new Array(9),mapper=()=>sets[kit][1];
  const state={bpm:140,root:0,rate:1,tone:.5,drive:.45,sub:1};
  const hzName=m=>stepped[((m%12)+12)%12]+(Math.floor(m/12)-1);
@@ -13254,8 +13254,13 @@ function pjLiveControls(api,bank){
     try{
      if(!ac.audioWorklet||!window.AudioWorkletNode)throw Error('fallback');
      const source=pjLiveDSP.toString()+'\n('+registerPJLive.toString()+')()';
-     const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
-     try{await ac.audioWorklet.addModule(url)}finally{URL.revokeObjectURL(url)}
+     // Opened from disk, blob:null may be a different origin to the worklet.
+     if(location.protocol==='file:'){
+      await ac.audioWorklet.addModule('data:text/javascript;charset=utf-8,'+encodeURIComponent(source))
+     }else{
+      const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+      try{await ac.audioWorklet.addModule(url)}finally{URL.revokeObjectURL(url)}
+     }
      node=new AudioWorkletNode(ac,'pj-live-bass',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{bank}});
      node.port.onmessage=e=>receive(e.data);
      node.onprocessorerror=()=>{suspend();route='Error';status('Reload');api.warn('Bass processor stopped. Reload the instrument.')};
@@ -13304,7 +13309,7 @@ function pjLiveControls(api,bank){
   const id=idFor(i),pitch=offsetFor(i),tag=++token,t=performance.now();
   send({op:'on',id,pitch,tag,velocity:lim(pressure,.22,1),ms});
   if(ms>0)short(i,ms);else{held.set(key,{i,tag,start:t});lit[i]++;pulse(i,true)}
-  lastDown=t;focus=id;picked=i;
+  focus=id;picked=i;
   noteLabel();
   if(write){
    const step=playing&&playhead>=0?playhead:slot;
