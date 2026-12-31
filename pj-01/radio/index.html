@@ -968,7 +968,8 @@ const byUrl=new Map([...archive,...records].map(s=>[absTrack(s.url),s]));
 const findRec=url=>url&&byUrl.get(absTrack(url));
 const cleanSongTitle=url=>findRec(url)?.name||'Reject Radio';
 const [cueSlug,offset]=location.hash.slice(1).split('/');
-const handoff=pjById.get(cueSlug);
+const studioPicks=new Set(["rr-40","rr-17","rr-21","rr-37","rr-27","rr-38","rr-54","rr-33","rr-29","rr-47","rr-39","rr-12","rr-11","rr-43","rr-44","rr-26","rr-07","rr-31","rr-53","rr-32"]);
+const handoff=pjById.get(cueSlug)||(studioPicks.has(cueSlug)&&archive.find(x=>x.id===cueSlug));
 const carry=handoff&&Number.isFinite(+offset)?Math.max(0,Math.min(1200,+offset)):0;
 let bank=cueSlug==='pj-01'?'pj':'all',first=null,seekAt=0;
 let lite=false,started=false,noticeID=0,activeTrack=null,playSerial=0;
@@ -1001,7 +1002,7 @@ function queueFrom(set,item){
 }
 function chooseBank(set){
  if(started)return;
- first=handoff||banks[set][0];seekAt=carry;
+ first=(handoff&&slot(set,handoff)>0)?handoff:banks[set][0];seekAt=first===handoff?carry:0;
  queueFrom(set,first);paintButtons('startSets',set);
  byID('recordNumber').textContent=two(slot(set,first))+' / '+two(banks[set].length);
  byID('cue').textContent=first.name;byID('entryTime').textContent=stamp(seekAt);
@@ -1020,7 +1021,7 @@ function refreshTrack(url){
  byID('quietNote').textContent=labelFor(bank);
  byID('moment').textContent='00:00';byID('scrub').value=0;byID('scrub').max=1;
  byID('scrub').setAttribute('aria-valuetext','00:00');
- byID('backPJ').href=pjById.has(item.id)?'../#song/'+item.id:'../#reject-radio';
+ byID('backPJ').href=(pjById.has(item.id)||studioPicks.has(item.id))?'../#song/'+item.id:'../#reject-radio';
  byID('station-pause').textContent='Pause';
  byID('station-queue').title=labelFor(bank);
  if(songPickerModal.style.display==='flex')updatePickerHighlight()
